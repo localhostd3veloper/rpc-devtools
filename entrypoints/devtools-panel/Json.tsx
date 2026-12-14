@@ -1,5 +1,5 @@
 import { JsonViewer } from '@/components/ui/json-viewer';
-import { redact } from '@/lib/redact';
+import { redact, redactText } from '@/lib/redact';
 
 const SEARCH_THRESHOLD = 600;
 
@@ -28,6 +28,6 @@ export function Body({ text, label, reveal }: { text?: string; label: string; re
   try {
     return <Value value={JSON.parse(text)} label={label} reveal={reveal} />;
   } catch {
-    return <pre className="code">{text}</pre>;
+    return <pre className="code">{reveal ? text : redactText(text)}</pre>;
   }
 }

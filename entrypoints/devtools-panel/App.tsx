@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
-import { redact } from '@/lib/redact';
+import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeTrpc } from '@/lib/trpc';
 import { copyText } from './copy';
 import { Body, Value } from './Json';
@@ -25,9 +25,9 @@ const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
 const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
 const statusOf = (row: Row) => (row.call ? (row.call.error?.code ?? 'OK') : String(row.httpStatus));
 const failed = (row: Row) => (row.call ? Boolean(row.call.error) : row.httpStatus >= 400);
-const shortUrl = (row: Row) => {
+const shortUrl = (row: Row, reveal = false) => {
   const url = new URL(row.req.url);
-  return row.call ? url.origin + url.pathname : row.req.url;
+  return row.call ? url.origin + url.pathname : reveal ? row.req.url : redactUrl(row.req.url);
 };
 
 function useMedia(query: string) {
@@ -45,7 +45,8 @@ function forAi(row: Row, reveal: boolean) {
   const json = (v: unknown) => '```json\n' + JSON.stringify(reveal ? v : redact(v), null, 2) + '\n```';
   const { call, req } = row;
   if (!call) {
-    return [`${req.method} ${req.url} returned HTTP ${row.httpStatus} in ${Math.round(row.time)} ms.`, '', 'Request body:', req.requestBody ?? '(empty)', '', 'Response body:', req.responseBody || '(empty)'].join('\n');
+    const text = (t: string) => (reveal ? t : redactText(t));
+    return [`${req.method} ${reveal ? req.url : redactUrl(req.url)} returned HTTP ${row.httpStatus} in ${Math.round(row.time)} ms.`, '', 'Request body:', req.requestBody ? text(req.requestBody) : '(empty)', '', 'Response body:', req.responseBody ? text(req.responseBody) : '(empty)'].join('\n');
   }
   const outcome = call.error ? `failed with ${call.error.code}` : 'succeeded';
   return [
@@ -197,7 +198,7 @@ export default function App() {
           />
           Preserve log
         </label>
-        <label className="check">
+        <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
           <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
           Show secrets
         </label>
@@ -240,7 +241,7 @@ export default function App() {
                     className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
                     onClick={() => setSelectedId(r.id)}
                   >
-                    <td className="name" title={r.req.url}>
+                    <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
                       {nameOf(r)}
                     </td>
                     <td>{statusOf(r)}</td>
@@ -324,8 +325,8 @@ function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: 
             </span>
           )}
         </p>
-        <p className="url" title={req.url}>
-          {shortUrl(row)}
+        <p className="url" title={reveal ? req.url : redactUrl(req.url)}>
+          {shortUrl(row, reveal)}
         </p>
       </div>
       {call ? (
