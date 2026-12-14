@@ -73,7 +73,7 @@ export function stepNode<T extends TreeData>(
   step: 1 | -1
 ) {
   for (let next = index + step; next >= 0 && next < rows.length; next += step) {
-    if (!rows[next].status) return next
+    if (!rows[next]!.status) return next
   }
   return -1
 }

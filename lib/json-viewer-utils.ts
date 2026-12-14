@@ -125,12 +125,12 @@ export function parsePath(path: string): string[] {
     if (char === "[") {
       i++
       if (trimmed[i] === '"' || trimmed[i] === "'") {
-        const quote = trimmed[i]
+        const quote = trimmed[i]!
         let bracketContent = quote
         let escaped = false
         i++
         while (i < trimmed.length) {
-          const c = trimmed[i]
+          const c = trimmed[i]!
           bracketContent += c
           i++
           if (!escaped && c === "\\") {
@@ -247,7 +247,7 @@ export function filterByPath(data: unknown, pattern: string): unknown {
       return undefined
     }
 
-    const token = tokens[index]
+    const token = tokens[index]!
     if (Array.isArray(current)) {
       if (token === "*") {
         const result: unknown[] = []
@@ -326,7 +326,7 @@ export function truncateString(
   if (!hasNewline && !isTooLong) {
     return { isLong: false, preview: text }
   }
-  const firstLine = text.split(/\r?\n/)[0]
+  const firstLine = text.split(/\r?\n/)[0]!
   const sliceLength = Math.min(maxLength, firstLine.length)
   const preview = firstLine.slice(0, sliceLength)
   return { isLong: true, preview }
