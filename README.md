@@ -1,27 +1,64 @@
 # RPC Devtools
 
-A browser extension that decodes tRPC, gRPC-web and Connect traffic in a DevTools panel, with no npm package and no change to your code.
+A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't install an npm package or change your app: open DevTools, pick the RPC tab, and each call shows up with its procedure, input, output and error.
 
-It is not released yet. Right now it:
+![tRPC batch split into rows, with the decoded output of team.list](docs/screenshots/trpc-batch.png)
 
-- splits batched tRPC v11 requests into one row per procedure and shows each call's input, output or error, with superjson values unwrapped
-- shows gRPC-web calls (binary, text and JSON modes) and Connect calls (unary JSON, binary and GET, and server streams once they finish) with their service, method, status, error details and messages. Protobuf messages are decoded without a schema: field numbers are real, and the guessed types are labelled "inferred".
+## What it decodes
+
+- **tRPC v11:** batched and single requests from `httpBatchLink` and `httpLink`, streamed batches from `httpBatchStreamLink`, queries and mutations, and error envelopes. A batch becomes one row per procedure. superjson values are unwrapped, so Dates, Maps, Sets and BigInts read as values.
+- **Connect:** unary calls in JSON, binary and GET form, and server streams once they finish. Errors show their code, message and details.
+- **gRPC-web:** binary, text and JSON modes, unary calls and server streams. The status and message come from the trailers.
+- **Protobuf without a schema:** binary messages are decoded straight from the wire format. Field numbers are real. Types are guessed (string, nested message, packed numbers, bytes and so on), and the panel labels those calls "inferred".
+
+![A binary Connect call decoded without a schema](docs/screenshots/connect-inferred.png)
+
+## Working with calls
+
+- Filter by procedure name, protocol or status.
+- The timing breakdown shows queueing, sending, waiting for the server and download.
+- **Raw** shows the query string and bodies exactly as captured.
+- **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
+- Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets**. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
+- Drag the divider to resize the list and the details. The panel stacks vertically when DevTools is narrow, and follows the DevTools light or dark theme.
+
+![A gRPC-web NOT_FOUND error with its timing](docs/screenshots/grpc-web-error.png)
+
+The screenshots show the panel rendering traffic recorded in Chrome from `pnpm demo`.
+
+## Known limits
+
+- **`httpBatchStreamLink` outputs are missing.** The link cancels its request as soon as the last result arrives, and Chrome discards the body of a cancelled request; the Network tab shows these requests as "(canceled)". The panel still lists each procedure with its input and explains the gap. To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for v2.0, will remove this limit.
+- **Streams appear only after they finish.** DevTools hands a request to extensions only once it is complete, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
+- **No `.proto` schemas yet.** Protobuf fields are inferred and have no names until schema support lands in v1.1.
+- **Lost bodies.** If the page navigates while a request is in flight, Chrome may not keep its body. The panel says so instead of showing an empty view. Turning on Preserve log in the Network tab helps.
+- **Browsers.** Tested in Chrome. The same package runs in Edge, and a Firefox build is produced, but neither has been tested by hand yet.
+
+## Install
+
+Until the store listings are live, download the latest zip from the [releases page](../../releases):
+
+- **Chrome or Edge:** unzip `rpc-devtools-<version>-chrome.zip`, open `chrome://extensions`, turn on Developer mode and choose Load unpacked.
+- **Firefox:** open `about:debugging#/runtime/this-firefox` and load `rpc-devtools-<version>-firefox.zip` as a temporary add-on.
 
 ## Privacy
 
-Everything stays in your browser. The extension asks only for `devtools_page`: it has no host permissions, no content scripts and no telemetry.
+Everything stays in your browser. The extension asks only for `devtools_page`. It has no host permissions, no content scripts and no telemetry, and the Firefox build declares that it collects no data.
 
 ## Development
 
 ```sh
 pnpm install
 pnpm dev               # opens Chrome with the extension loaded
+pnpm demo              # demo page on http://localhost:5180 that sends every supported request type
 pnpm test              # decoder tests against recorded fixtures
-pnpm record:trpc       # re-record fixtures from a local tRPC server
+pnpm record:trpc       # re-record tRPC fixtures from a local tRPC server
 pnpm record:proto      # re-record gRPC-web and Connect fixtures from a local Connect server
+pnpm zip               # Chrome and Edge package
+pnpm zip:firefox       # Firefox package and the sources zip AMO asks for
 ```
 
-Open DevTools on any page that uses tRPC, gRPC-web or Connect and pick the RPC tab.
+All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached.
 
 ## License
 
