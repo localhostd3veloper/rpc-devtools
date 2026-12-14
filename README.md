@@ -5,7 +5,7 @@ A browser extension that decodes tRPC, gRPC-web and Connect traffic in a DevTool
 It is not released yet. Right now it:
 
 - splits batched tRPC v11 requests into one row per procedure and shows each call's input, output or error, with superjson values unwrapped
-- shows gRPC-web calls (binary, text and JSON modes) and Connect calls (unary JSON, binary and GET, and server streams once they finish) with their service, method, status, error details and messages. Protobuf fields are shown as raw bytes until schemaless decoding lands.
+- shows gRPC-web calls (binary, text and JSON modes) and Connect calls (unary JSON, binary and GET, and server streams once they finish) with their service, method, status, error details and messages. Protobuf messages are decoded without a schema: field numbers are real, and the guessed types are labelled "inferred".
 
 ## Privacy
 

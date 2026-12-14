@@ -10,13 +10,15 @@ export const adaJson = (id: number) => ({
   avatar: '/9j/',
 });
 
-export const frameHex = (base64Body: string, skip = 0) => {
-  const bytes = Buffer.from(base64Body, 'base64');
-  const frames: string[] = [];
-  for (let at = 0; at < bytes.length; ) {
-    const end = at + 5 + bytes.readUInt32BE(at + 1);
-    frames.push(bytes.subarray(at + 5, end).toString('hex').replace(/(..)(?!$)/g, '$1 '));
-    at = end;
-  }
-  return frames.slice(skip);
-};
+
+export const adaTree = (id: number) => ({
+  '#1 varint': id,
+  '#2 string': 'Ada Lovelace',
+  '#3 string': 'ada@example.com',
+  '#4 string[]': ['admin', 'math'],
+  '#5 packed': [3, 1, 4],
+  '#6 message': { '#1 string': 'London', '#2 string': 'W1' },
+  '#7 double': 12.5,
+  '#8 varint': 1,
+  '#9 bytes': 'ff d8 ff',
+});

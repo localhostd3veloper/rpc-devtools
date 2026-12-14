@@ -15,4 +15,5 @@ export type Call = {
   input?: unknown;
   output?: unknown;
   error?: { code: string; message: string; details?: unknown[] };
+  inferred?: boolean;
 };

@@ -307,6 +307,12 @@ export default function App() {
   );
 }
 
+const InferredTag = () => (
+  <span className="tag" title="Decoded without a .proto schema: field numbers are real, field types are guesses">
+    inferred
+  </span>
+);
+
 type DetailProps = { row: Row; reveal: boolean; raw: boolean; onRaw: (raw: boolean) => void; onClose: () => void };
 
 function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
@@ -364,9 +370,12 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
       </div>
       {call && !raw ? (
         <>
-          <h3>Input</h3>
+          <h3>Input{call.inferred && <InferredTag />}</h3>
           {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" reveal={reveal} />}
-          <h3>{call.error ? 'Error' : 'Output'}</h3>
+          <h3>
+            {call.error ? 'Error' : 'Output'}
+            {call.inferred && !call.error && <InferredTag />}
+          </h3>
           {call.error ? (
             <Value value={call.error} label="Error" reveal={reveal} />
           ) : call.output === undefined ? (

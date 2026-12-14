@@ -1,3 +1,5 @@
+import { inferMessage } from './protobuf.ts';
+
 export type Envelope = { flag: number; payload: Uint8Array };
 
 const MAX_HEX_BYTES = 2048;
@@ -84,7 +86,7 @@ export function envelopesOf(body: string | undefined, { isBase64, json }: { isBa
 export function showMessage(bytes: Uint8Array, json: boolean): unknown {
   if (json) return parseJson(text(bytes)) ?? hex(bytes);
   if (bytes.length === 0) return {};
-  return hex(bytes);
+  return inferMessage(bytes) ?? hex(bytes);
 }
 
 export const one = <T>(items: T[]) => (items.length === 0 ? undefined : items.length === 1 ? items[0] : items);

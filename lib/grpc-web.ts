@@ -35,6 +35,7 @@ export function decodeGrpcWeb(req: RawRequest): Call[] | null {
     {
       protocol: 'grpc-web',
       procedure,
+      ...(!json && { inferred: true }),
       input: messages(request),
       output: messages(response),
       error:

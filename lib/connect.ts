@@ -43,6 +43,7 @@ export function decodeConnect(req: RawRequest): Call[] | null {
       {
         protocol: 'connect',
         procedure,
+        ...(!json && { inferred: true }),
         input: request && one(request.map((e) => showMessage(e.payload, json))),
         output: response && one(response.filter((e) => !(e.flag & 0x02)).map((e) => showMessage(e.payload, json))),
         error: end && errorOf((parseJson(text(end.payload)) as { error?: unknown } | undefined)?.error),
@@ -51,6 +52,7 @@ export function decodeConnect(req: RawRequest): Call[] | null {
   }
 
   const failed = req.status !== undefined && req.status !== 200;
+  const json = get ? url.searchParams.get('encoding') === 'json' : requestType.includes('json');
   const input = get
     ? bareMessage(url.searchParams.get('message') ?? '', url.searchParams.get('encoding') === 'json', url.searchParams.get('base64') === '1')
     : bareMessage(req.requestBody, requestType.includes('json'));
@@ -58,6 +60,7 @@ export function decodeConnect(req: RawRequest): Call[] | null {
     {
       protocol: 'connect',
       procedure,
+      ...(!json && { inferred: true }),
       input,
       output: failed ? undefined : bareMessage(req.responseBody, responseType.includes('json'), responseBase64),
       error: failed ? (errorOf(parseJson(req.responseBody)) ?? { code: `HTTP_${req.status}`, message: '' }) : undefined,

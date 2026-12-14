@@ -416,3 +416,14 @@ tbody tr.batch-start td {
     flex: 1;
   }
 }
+
+.tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  vertical-align: 1px;
+}

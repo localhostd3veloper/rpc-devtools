@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeConnect } from './connect.ts';
 import type { Call } from './call.ts';
-import { adaJson, frameHex } from '../fixtures/users.ts';
+import { adaJson, adaTree } from '../fixtures/users.ts';
 import fixtures from '../fixtures/connect.json' with { type: 'json' };
 
 const call = (fields: Partial<Call>, procedure = 'demo.v1.UserService/GetUser'): Call => ({
@@ -20,9 +20,8 @@ test('unary json, POST and GET', () => {
   assert.deepEqual(decodeConnect(fixtures['unary-get']), expected);
 });
 
-test('unary binary shows message bytes', () => {
-  const output = Buffer.from(fixtures['unary-binary'].responseBody, 'base64').toString('hex').replace(/(..)(?!$)/g, '$1 ');
-  assert.deepEqual(decodeConnect(fixtures['unary-binary']), [call({ input: '08 07', output })]);
+test('unary binary infers message fields', () => {
+  assert.deepEqual(decodeConnect(fixtures['unary-binary']), [call({ inferred: true, input: { '#1 varint': 7 }, output: adaTree(7) })]);
 });
 
 test('unary error reads code, message and details', () => {
@@ -37,8 +36,9 @@ test('unary error reads code, message and details', () => {
 test('server streams, json and binary', () => {
   const list = 'demo.v1.UserService/ListUsers';
   assert.deepEqual(decodeConnect(fixtures['stream-json']), [call({ input: { limit: 2 }, output: [adaJson(1), adaJson(2)] }, list)]);
-  const [first, second] = frameHex(fixtures['stream-binary'].responseBody);
-  assert.deepEqual(decodeConnect(fixtures['stream-binary']), [call({ input: '08 02', output: [first, second] }, list)]);
+  assert.deepEqual(decodeConnect(fixtures['stream-binary']), [
+    call({ inferred: true, input: { '#1 varint': 2 }, output: [adaTree(1), adaTree(2)] }, list),
+  ]);
 });
 
 test('a stream that ends in an error keeps its messages', () => {
