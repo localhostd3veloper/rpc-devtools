@@ -338,9 +338,16 @@ tr.failed .muted {
 
 .detail-title {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 6px;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-bottom: 10px;
 }
 
 .detail h2 {
@@ -439,9 +446,85 @@ tbody tr.batch-start td {
   border-radius: 4px;
 }
 
-.copy-label {
-  margin-right: 2px;
+.segmented {
+  display: inline-flex;
+  align-items: stretch;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  flex: none;
+}
+
+.segmented > * + * {
+  border-left: 1px solid var(--line);
+}
+
+.segmented button {
+  padding: 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  cursor: pointer;
+}
+
+.segmented button:hover {
+  background: var(--hover);
+}
+
+.segmented button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.segmented button:focus-visible,
+.tool:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.segmented-label {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
   color: var(--text-muted);
+  background: var(--surface);
+}
+
+.swap {
+  display: inline-grid;
+}
+
+.swap > span {
+  grid-area: 1 / 1;
+  transition: opacity 0.12s;
+}
+
+.swap > span:last-child,
+.swap[data-on='true'] > span:first-child {
+  opacity: 0;
+}
+
+.swap[data-on='true'] > span:last-child {
+  opacity: 1;
+  color: var(--teal);
+}
+
+.tool.close {
+  width: 24px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap > span {
+    transition: none;
+  }
 }
 
 .timing {

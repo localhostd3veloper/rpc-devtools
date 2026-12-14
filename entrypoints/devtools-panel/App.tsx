@@ -430,26 +430,42 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
                 </Fragment>
               ))}
           </h2>
-          {call && (
-            <button type="button" className="tool" aria-pressed={raw} title="Show the request as it went over the wire" onClick={() => onRaw(!raw)}>
-              {raw ? 'Decoded' : 'Raw'}
-            </button>
-          )}
-          <span className="copy-label">Copy</span>
-          {(
-            [
-              ['AI', 'Copy for AI: a short summary to paste into a chat', () => forAi(row, reveal)],
-              ['JSON', 'Copy the decoded call as JSON', () => asJson(row, reveal)],
-              ['cURL', 'Copy the request as a cURL command', () => toCurl(req, reveal)],
-            ] as const
-          ).map(([label, title, text]) => (
-            <button key={label} type="button" className="tool" title={title} onClick={() => setCopied(copyText(text()) ? label : '')}>
-              {copied === label ? 'Copied' : label}
-            </button>
-          ))}
-          <button type="button" className="tool" aria-label="Close details" title="Close (Esc)" onClick={onClose}>
-            Close
+          <button type="button" className="tool close" aria-label="Close details" title="Close (Esc)" onClick={onClose}>
+            ×
           </button>
+        </div>
+        <div className="detail-actions">
+          {call && (
+            <div className="segmented" role="group" aria-label="View">
+              {(
+                [
+                  [false, 'Decoded', 'Show the decoded call'],
+                  [true, 'Raw', 'Show the request as it went over the wire'],
+                ] as const
+              ).map(([value, label, title]) => (
+                <button key={label} type="button" aria-pressed={raw === value} title={title} onClick={() => onRaw(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="segmented" role="group" aria-label="Copy">
+            <span className="segmented-label">Copy</span>
+            {(
+              [
+                ['AI', 'Copy for AI: a short summary to paste into a chat', () => forAi(row, reveal)],
+                ['JSON', 'Copy the decoded call as JSON', () => asJson(row, reveal)],
+                ['cURL', 'Copy the request as a cURL command', () => toCurl(req, reveal)],
+              ] as const
+            ).map(([label, title, text]) => (
+              <button key={label} type="button" title={title} onClick={() => setCopied(copyText(text()) ? label : '')}>
+                <span className="swap" data-on={copied === label}>
+                  <span>{label}</span>
+                  <span aria-hidden={copied !== label}>Copied</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
         <p className="meta">
           <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>
