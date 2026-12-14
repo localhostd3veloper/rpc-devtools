@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
 import { redact, redactText, redactUrl } from '@/lib/redact';
+import { decodeGrpcWeb } from '@/lib/grpc-web';
 import { decodeTrpc } from '@/lib/trpc';
 import { copyText } from './copy';
 import { Body, Value } from './Json';
@@ -41,6 +42,14 @@ function useMedia(query: string) {
   return matches;
 }
 
+const PROTOCOL: Record<Call['protocol'], { label: string; unit: string }> = {
+  trpc: { label: 'tRPC', unit: 'procedure' },
+  'grpc-web': { label: 'gRPC-web', unit: 'method' },
+};
+
+const headerMap = (headers: { name: string; value: string }[] | undefined) =>
+  Object.fromEntries((headers ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
+
 function forAi(row: Row, reveal: boolean) {
   const json = (v: unknown) => '```json\n' + JSON.stringify(reveal ? v : redact(v), null, 2) + '\n```';
   const { call, req } = row;
@@ -50,7 +59,7 @@ function forAi(row: Row, reveal: boolean) {
   }
   const outcome = call.error ? `failed with ${call.error.code}` : 'succeeded';
   return [
-    `tRPC procedure \`${call.procedure}\` ${outcome} (HTTP ${req.method} ${row.httpStatus}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
+    `${PROTOCOL[call.protocol].label} ${PROTOCOL[call.protocol].unit} \`${call.procedure}\` ${outcome} (HTTP ${req.method} ${row.httpStatus}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
     `Endpoint: ${shortUrl(row)}`,
     '',
     'Input:',
@@ -78,15 +87,18 @@ export default function App() {
 
   useEffect(() => {
     const onFinished = (har: chrome.devtools.network.Request) => {
-      har.getContent((content) => {
+      har.getContent((content, encoding) => {
         const req: RawRequest = {
           method: har.request.method,
           url: har.request.url,
+          requestHeaders: headerMap(har.request.headers),
           requestBody: har.request.postData?.text,
+          responseHeaders: headerMap(har.response.headers),
           responseBody: content ?? '',
+          responseEncoding: encoding || undefined,
         };
         const base = { req, httpStatus: har.response.status, time: har.time };
-        const calls = decodeTrpc(req);
+        const calls = decodeGrpcWeb(req) ?? decodeTrpc(req);
         const added: Row[] = calls
           ? calls.map((call, index) => ({
               ...base,
@@ -245,7 +257,7 @@ export default function App() {
                       {nameOf(r)}
                     </td>
                     <td>{statusOf(r)}</td>
-                    <td>{r.call ? <span className="badge">tRPC</span> : <span className="muted">{r.req.method}</span>}</td>
+                    <td>{r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}</td>
                     <td className="muted">{r.batch && `${r.batch.index + 1} of ${r.batch.size}`}</td>
                     <td className="num muted">{Math.round(r.time)} ms</td>
                   </tr>
@@ -258,7 +270,7 @@ export default function App() {
               <p>
                 {rows.length
                   ? 'Nothing matches the current filter.'
-                  : 'tRPC requests from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened.'}
+                  : 'tRPC and gRPC-web calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened.'}
               </p>
             </div>
           )}
@@ -305,7 +317,16 @@ function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: 
     <>
       <div className="detail-head">
         <div className="detail-title">
-          <h2>{nameOf(row)}</h2>
+          <h2>
+            {nameOf(row)
+              .split(/(?<=[./])/)
+              .map((part, i) => (
+                <Fragment key={i}>
+                  {part}
+                  <wbr />
+                </Fragment>
+              ))}
+          </h2>
           <button type="button" className="tool" onClick={() => setCopied(copyText(forAi(row, reveal)))}>
             {copied ? 'Copied' : 'Copy for AI'}
           </button>

@@ -8,6 +8,8 @@
   --selected: #d3e3fd;
   --blue: #0b57d0;
   --blue-soft: #e1ebfd;
+  --teal: #00796b;
+  --teal-soft: #dcf1ee;
   --bad: #b3261e;
   --bad-row: #fcecec;
   --j-key: #881391;
@@ -29,6 +31,8 @@
   --selected: #0e3a5c;
   --blue: #a8c7fa;
   --blue-soft: #1d3149;
+  --teal: #5cc8b8;
+  --teal-soft: #173a36;
   --bad: #f2b8b5;
   --bad-row: #3a2222;
   --j-key: #c792ea;
@@ -208,7 +212,7 @@ table {
   width: 104px;
 }
 .w-type {
-  width: 64px;
+  width: 92px;
 }
 .w-batch {
   width: 64px;
@@ -286,6 +290,11 @@ tr.failed .muted {
   border-radius: 4px;
 }
 
+.badge.grpc-web {
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
 .empty {
   max-width: 44ch;
   margin: 48px auto;
@@ -325,7 +334,8 @@ tr.failed .muted {
   flex: 1;
   margin: 0;
   font: 600 13px var(--mono);
-  word-break: break-all;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .meta {
