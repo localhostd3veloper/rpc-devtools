@@ -7,6 +7,7 @@ import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
 import { decodeTrpc } from '@/lib/trpc';
 import { copyText } from './copy';
+import { saveTheme, savedTheme, type Theme } from './theme';
 import { Body, Value } from './Json';
 
 type Row = {
@@ -138,6 +139,7 @@ export default function App() {
   const [protocol, setProtocol] = useState<Call['protocol'] | ''>('');
   const [status, setStatus] = useState<'' | 'failed' | 'ok'>('');
   const [reveal, setReveal] = useState(false);
+  const [theme, setTheme] = useState(savedTheme);
   const [raw, setRaw] = useState(false);
   const [preserve, setPreserve] = useState(() => localStorage.getItem(PRESERVE_KEY) === '1');
   const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || DEFAULT_SPLIT));
@@ -333,6 +335,21 @@ export default function App() {
         <span className="count">
           {callCount} {callCount === 1 ? 'call' : 'calls'}
         </span>
+        <select
+          className="select"
+          aria-label="Theme"
+          title="Panel theme"
+          value={theme}
+          onChange={(e) => {
+            const next = e.target.value as Theme;
+            setTheme(next);
+            saveTheme(next);
+          }}
+        >
+          <option value="auto">Match DevTools</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
       </header>
 
       <main

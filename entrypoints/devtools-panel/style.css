@@ -471,12 +471,31 @@ tbody tr.batch-start td {
 .select {
   flex-shrink: 0;
   height: 22px;
-  padding: 0 4px;
+  padding: 0 24px 0 8px;
   font: inherit;
   color: var(--text);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    right 13px center,
+    right 9px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
   border: 1px solid var(--line);
   border-radius: 4px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.select:hover {
+  border-color: var(--text-muted);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
 }
 
 .segmented {

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './tailwind.css';
+import { applyTheme, savedTheme } from './theme';
 
-document.documentElement.classList.toggle('dark', chrome.devtools.panels.themeName === 'dark');
+applyTheme(savedTheme());
 createRoot(document.getElementById('root')!).render(<App />);
