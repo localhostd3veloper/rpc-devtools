@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RPC Devtools: tRPC, gRPC-web and Connect calls, decoded in DevTools</title>
+    <meta name="description" content="A browser DevTools panel that decodes tRPC, gRPC-web and Connect traffic. Batches split per procedure, superjson unwrapped, protobuf read without a schema." />
+    <meta property="og:title" content="RPC Devtools" />
+    <meta property="og:description" content="tRPC, gRPC-web and Connect calls, decoded in DevTools." />
+    <meta property="og:image" content="screenshots/trpc-batch-dark.png" />
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      :root {
+        --bg: #fafafa;
+        --surface: #f1f1f3;
+        --line: #e2e2e6;
+        --text: #18181b;
+        --muted: #55555e;
+        --accent: #1d4ed8;
+        --accent-text: #fafafa;
+        --shadow: 0 1px 2px rgb(24 24 27 / 0.06), 0 12px 32px -12px rgb(24 24 27 / 0.18);
+        --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111113;
+          --surface: #1a1a1d;
+          --line: #2c2c31;
+          --text: #ececef;
+          --muted: #a1a1aa;
+          --accent: #8fb0fa;
+          --accent-text: #111113;
+          --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin-inline: auto;
+        padding: 0 24px;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+      }
+      .brand {
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+      }
+      .links {
+        display: flex;
+        gap: 24px;
+        font-size: 15px;
+      }
+      .links a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .links a:hover {
+        color: var(--text);
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(36px, 5.2vw, 60px);
+        font-weight: 700;
+        max-width: 17ch;
+      }
+      h2 {
+        font-size: clamp(26px, 3.2vw, 36px);
+        font-weight: 650;
+      }
+      h3 {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 62ch;
+      }
+      code {
+        font: 0.92em var(--mono);
+      }
+      .reads > *,
+      .split > *,
+      .bento > *,
+      .install > * {
+        min-width: 0;
+      }
+      li code {
+        overflow-wrap: anywhere;
+      }
+      .hero {
+        margin-top: 64px;
+      }
+      .lede {
+        margin-top: 20px;
+        font-size: 19px;
+        max-width: 48ch;
+      }
+      .ctas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 32px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        height: 44px;
+        padding: 0 20px;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        font-weight: 550;
+        font-size: 15px;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: transform 0.15s, background-color 0.15s, border-color 0.15s;
+      }
+      .btn:hover {
+        border-color: var(--muted);
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      .btn.primary:hover {
+        filter: brightness(1.08);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .shot {
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        background: var(--surface);
+      }
+      .hero .shot {
+        margin-top: 56px;
+      }
+      section {
+        margin-top: 128px;
+      }
+      .reads {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 48px;
+      }
+      .reads dl {
+        margin: 0;
+        border-top: 1px solid var(--line);
+      }
+      .reads dl > div {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 24px;
+        padding: 24px 0;
+      }
+      .reads dt {
+        font-weight: 600;
+      }
+      .reads dd {
+        margin: 0;
+        color: var(--muted);
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 3fr 2fr;
+        gap: 56px;
+        align-items: center;
+      }
+      .split p {
+        margin-top: 16px;
+      }
+      .bento-head {
+        max-width: 640px;
+      }
+      .bento {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        grid-template-rows: auto auto auto;
+        gap: 16px;
+        margin-top: 40px;
+      }
+      .cell {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        padding: 24px;
+      }
+      .cell p {
+        margin-top: 8px;
+        font-size: 15px;
+      }
+      .cell.feature {
+        grid-row: span 3;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 0;
+        overflow: hidden;
+      }
+      .cell.feature .text {
+        padding: 0 24px 24px;
+      }
+      .cell.feature picture {
+        flex: 1;
+        min-height: 220px;
+        border-bottom: 1px solid var(--line);
+      }
+      .cell.feature img {
+        height: 100%;
+        object-fit: cover;
+        object-position: right top;
+      }
+      pre {
+        margin: 16px 0 0;
+        padding: 14px 16px;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        font: 12.5px/1.55 var(--mono);
+        color: var(--text);
+        overflow-x: auto;
+      }
+      .limits ul {
+        list-style: none;
+        margin: 32px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 20px;
+        max-width: 760px;
+      }
+      .limits li {
+        padding-left: 20px;
+        border-left: 2px solid var(--line);
+        color: var(--muted);
+      }
+      .limits li strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .install {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 56px;
+        margin-bottom: 128px;
+      }
+      .install ol {
+        margin: 24px 0 0;
+        padding-left: 20px;
+        color: var(--muted);
+        display: grid;
+        gap: 8px;
+      }
+      .install h3 {
+        margin-top: 32px;
+      }
+      .install .ctas {
+        margin-top: 32px;
+      }
+      .privacy {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 28px;
+        align-self: start;
+      }
+      .privacy p + p {
+        margin-top: 12px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 28px 0 40px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 767px) {
+        .hero {
+          margin-top: 32px;
+        }
+        .hero .shot {
+          margin-top: 40px;
+        }
+        section {
+          margin-top: 80px;
+        }
+        .reads,
+        .split,
+        .install {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+        .reads dl > div {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+        .bento {
+          grid-template-columns: 1fr;
+        }
+        .cell.feature {
+          grid-row: auto;
+        }
+        .install {
+          margin-bottom: 80px;
+        }
+        .links a:not(.keep) {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .btn {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="wrap">
+      <nav>
+        <a class="brand" href="./">RPC Devtools</a>
+        <div class="links">
+          <a href="#limits">Limits</a>
+          <a href="#install">Install</a>
+          <a class="keep" href="https://github.com/localhostd3veloper/rpc-devtools">GitHub</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <h1>tRPC, gRPC-web and Connect calls, decoded in DevTools</h1>
+        <p class="lede">
+          Batches split into one row per procedure, superjson unwrapped, protobuf read without a schema. Your app stays as it is.
+        </p>
+        <div class="ctas">
+          <a class="btn primary" href="https://github.com/localhostd3veloper/rpc-devtools/releases/latest">Download</a>
+          <a class="btn" href="https://github.com/localhostd3veloper/rpc-devtools">Source on GitHub</a>
+        </div>
+        <picture class="shot">
+          <source srcset="screenshots/trpc-batch-dark.png" media="(prefers-color-scheme: dark)" />
+          <img src="screenshots/trpc-batch-light.png" width="2560" height="1240" alt="The RPC panel listing tRPC, Connect and gRPC-web calls, with the team.list procedure from a three-call batch open and its superjson output decoded." />
+        </picture>
+      </div>
+
+      <section class="wrap reads">
+        <h2>What it reads</h2>
+        <dl>
+          <div>
+            <dt>tRPC v11</dt>
+            <dd>Batched and single requests, streamed batches, queries, mutations and error envelopes. superjson Dates, Maps, Sets and BigInts show as values.</dd>
+          </div>
+          <div>
+            <dt>Connect</dt>
+            <dd>Unary calls in JSON, binary and GET form, server streams, and errors with their code, message and details.</dd>
+          </div>
+          <div>
+            <dt>gRPC-web</dt>
+            <dd>Binary, text and JSON modes, unary calls and server streams. Status and message come from the trailers.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap split">
+        <picture class="shot">
+          <source srcset="screenshots/connect-inferred-dark.png" media="(prefers-color-scheme: dark)" />
+          <img src="screenshots/connect-inferred-light.png" width="2560" height="1440" loading="lazy" alt="A binary Connect GetUser call decoded without a schema: numbered fields holding strings, a repeated string, packed numbers, a nested address, a double and bytes." />
+        </picture>
+        <div>
+          <h2>Protobuf without a <code>.proto</code> file</h2>
+          <p>
+            Binary messages are decoded straight from the wire format. Field numbers are exact. Types are guessed from the bytes, so those calls carry an "inferred" tag.
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <div class="bento-head">
+          <h2>Take a call with you</h2>
+        </div>
+        <div class="bento">
+          <div class="cell feature">
+            <picture>
+              <source srcset="screenshots/grpc-web-error-dark.png" media="(prefers-color-scheme: dark)" />
+              <img src="screenshots/grpc-web-error-light.png" width="2560" height="1040" loading="lazy" alt="A gRPC-web GetUser call that returned HTTP 200 with a NOT_FOUND status in its trailers, shown as an error with its timing." />
+            </picture>
+            <div class="text">
+              <h3>Errors look like errors</h3>
+              <p>A gRPC-web call can fail behind an HTTP 200. The panel reads the status from the trailers and marks the row.</p>
+            </div>
+          </div>
+          <div class="cell">
+            <h3>Copy as cURL</h3>
+            <p>Replays the request. Binary bodies are sent byte for byte.</p>
+            <pre>curl 'http://localhost:5180/api/trpc/auth.login' \
+  -H 'content-type: application/json' \
+  --data-raw '{"json":{"email":"ada@example.com","password":"••••••"}}'</pre>
+          </div>
+          <div class="cell">
+            <h3>Secrets stay masked</h3>
+            <p>Passwords, tokens, cookies and JWT-shaped values are hidden until you choose to show them. Copies are masked too.</p>
+          </div>
+          <div class="cell">
+            <h3>Copy for an AI chat</h3>
+            <p>A short summary of the call, or the decoded call as JSON, ready to paste into a chat or an issue.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap limits" id="limits">
+        <h2>What it can't do yet</h2>
+        <ul>
+          <li><strong>Outputs of streamed tRPC batches.</strong> <code>httpBatchStreamLink</code> cancels its request once the last result arrives, and Chrome then drops the body. You still get each procedure and its input. Switch to <code>httpBatchLink</code> while you debug.</li>
+          <li><strong>Live streams.</strong> DevTools hands a request to extensions only once it finishes, so streams appear at the end. Subscriptions over SSE or WebSockets aren't shown.</li>
+          <li><strong>Field names for protobuf.</strong> There is no <code>.proto</code> support yet, so fields show by number.</li>
+        </ul>
+      </section>
+
+      <section class="wrap install" id="install">
+        <div>
+          <h2>Install</h2>
+          <p style="margin-top: 16px">Store listings are on the way. Until then, load the zip from the latest release.</p>
+          <h3>Chrome or Edge</h3>
+          <ol>
+            <li>Unzip <code>rpc-devtools-1.0.0-chrome.zip</code>.</li>
+            <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+            <li>Choose Load unpacked and pick the folder.</li>
+          </ol>
+          <h3>Firefox</h3>
+          <ol>
+            <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+            <li>Choose Load Temporary Add-on and pick <code>rpc-devtools-1.0.0-firefox.zip</code>.</li>
+          </ol>
+          <div class="ctas">
+            <a class="btn primary" href="https://github.com/localhostd3veloper/rpc-devtools/releases/latest">Download</a>
+          </div>
+        </div>
+        <div class="privacy">
+          <h3>What it can see</h3>
+          <p style="margin-top: 12px">The extension asks for one permission, <code>devtools_page</code>. It has no host permissions, no content scripts and no telemetry.</p>
+          <p>It reads requests only while its DevTools window is open, and nothing leaves your browser.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>MIT licensed</span>
+        <a href="https://github.com/localhostd3veloper/rpc-devtools">github.com/localhostd3veloper/rpc-devtools</a>
+      </div>
+    </footer>
+  </body>
+</html>

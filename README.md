@@ -2,7 +2,10 @@
 
 A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't install an npm package or change your app: open DevTools, pick the RPC tab, and each call shows up with its procedure, input, output and error.
 
-![tRPC batch split into rows, with the decoded output of team.list](docs/screenshots/trpc-batch.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/trpc-batch-dark.png">
+  <img alt="tRPC batch split into rows, with the decoded output of team.list" src="docs/screenshots/trpc-batch-light.png">
+</picture>
 
 ## What it decodes
 
@@ -11,7 +14,10 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **gRPC-web:** binary, text and JSON modes, unary calls and server streams. The status and message come from the trailers.
 - **Protobuf without a schema:** binary messages are decoded straight from the wire format. Field numbers are real. Types are guessed (string, nested message, packed numbers, bytes and so on), and the panel labels those calls "inferred".
 
-![A binary Connect call decoded without a schema](docs/screenshots/connect-inferred.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/connect-inferred-dark.png">
+  <img alt="A binary Connect call decoded without a schema" src="docs/screenshots/connect-inferred-light.png">
+</picture>
 
 ## Working with calls
 
@@ -22,9 +28,12 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets**. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
 - Drag the divider to resize the list and the details. The panel stacks vertically when DevTools is narrow, and follows the DevTools light or dark theme.
 
-![A gRPC-web NOT_FOUND error with its timing](docs/screenshots/grpc-web-error.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/grpc-web-error-dark.png">
+  <img alt="A gRPC-web NOT_FOUND error with its timing" src="docs/screenshots/grpc-web-error-light.png">
+</picture>
 
-The screenshots show the panel rendering traffic recorded in Chrome from `pnpm demo`.
+The screenshots show the panel rendering traffic recorded in Chrome from `pnpm demo`. The project page in `docs/` is a single static file and needs no build step.
 
 ## Known limits
 
