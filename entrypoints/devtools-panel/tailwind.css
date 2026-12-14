@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@import "./style.css" layer(base);
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --radius: 0.375rem;
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --spacing-control: calc(var(--spacing) * 6);
+    --spacing-control-sm: calc(var(--spacing) * 5.5);
+    --spacing-card: calc(var(--spacing) * 6);
+    --radius-control: var(--radius-md);
+    --radius-box: var(--radius-md);
+    --radius-card: var(--radius-xl);
+    --radius-dialog: var(--radius-lg);
+    --shadow-control: none;
+    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: var(--bg);
+    --foreground: var(--text);
+    --card: var(--bg);
+    --card-foreground: var(--text);
+    --popover: var(--bg);
+    --popover-foreground: var(--text);
+    --primary: var(--blue);
+    --primary-foreground: var(--bg);
+    --secondary: var(--surface);
+    --secondary-foreground: var(--text);
+    --muted: var(--surface);
+    --muted-foreground: var(--text-muted);
+    --accent: var(--hover);
+    --accent-foreground: var(--text);
+    --destructive: var(--bad);
+    --warning: var(--j-str);
+    --warning-foreground: var(--bg);
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--blue);
+    --chart-1: var(--j-num);
+    --chart-2: var(--j-str);
+    --chart-3: var(--j-lit);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: var(--j-key);
+}

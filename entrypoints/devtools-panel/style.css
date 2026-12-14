@@ -1,13 +1,13 @@
 :root {
   --bg: #ffffff;
   --surface: #f1f3f4;
-  --border: #d3d7dc;
+  --line: #d3d7dc;
   --text: #1f1f1f;
-  --muted: #5e6268;
+  --text-muted: #5e6268;
   --hover: #eef1f4;
   --selected: #d3e3fd;
-  --accent: #0b57d0;
-  --accent-soft: #e1ebfd;
+  --blue: #0b57d0;
+  --blue-soft: #e1ebfd;
   --bad: #b3261e;
   --bad-row: #fcecec;
   --j-key: #881391;
@@ -19,16 +19,16 @@
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+.dark {
   --bg: #1f1f1f;
   --surface: #282828;
-  --border: #3d3d3d;
+  --line: #3d3d3d;
   --text: #e3e3e3;
-  --muted: #a3a7ad;
+  --text-muted: #a3a7ad;
   --hover: #2c2f33;
   --selected: #0e3a5c;
-  --accent: #a8c7fa;
-  --accent-soft: #1d3149;
+  --blue: #a8c7fa;
+  --blue-soft: #1d3149;
   --bad: #f2b8b5;
   --bad-row: #3a2222;
   --j-key: #c792ea;
@@ -40,6 +40,7 @@
 
 * {
   box-sizing: border-box;
+  border-color: var(--line);
 }
 
 html,
@@ -68,7 +69,7 @@ body {
   height: 30px;
   padding: 0 8px;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .tool {
@@ -84,18 +85,18 @@ body {
 
 .tool:hover:not(:disabled) {
   background: var(--hover);
-  border-color: var(--border);
+  border-color: var(--line);
 }
 
 .tool:disabled {
-  color: var(--muted);
+  color: var(--text-muted);
   cursor: default;
 }
 
 .sep {
   width: 1px;
   height: 16px;
-  background: var(--border);
+  background: var(--line);
 }
 
 .filter {
@@ -105,16 +106,16 @@ body {
   font: inherit;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 
 .filter::placeholder {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
 
@@ -127,12 +128,12 @@ body {
 
 .check input {
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--blue);
 }
 
 .count {
   margin-left: auto;
-  color: var(--muted);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -144,7 +145,7 @@ body {
 
 .list {
   overflow: auto;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--line);
 }
 
 .list:focus-visible {
@@ -177,9 +178,9 @@ th {
   padding: 0 8px;
   font-weight: 500;
   text-align: left;
-  color: var(--muted);
+  color: var(--text-muted);
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 td {
@@ -222,7 +223,7 @@ tbody tr[aria-selected='true'] {
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 tr.failed .muted {
@@ -234,8 +235,8 @@ tr.failed .muted {
   padding: 1px 5px;
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--blue);
+  background: var(--blue-soft);
   border-radius: 4px;
 }
 
@@ -254,7 +255,7 @@ tr.failed .muted {
 
 .empty p {
   margin: 0;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .detail {
@@ -264,7 +265,7 @@ tr.failed .muted {
 
 .detail-head {
   padding: 10px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .detail h2 {
@@ -278,7 +279,7 @@ tr.failed .muted {
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 0 0 4px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -293,7 +294,7 @@ tr.failed .muted {
 
 .url {
   margin: 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font: 11px var(--mono);
   white-space: nowrap;
   overflow: hidden;
@@ -304,7 +305,7 @@ tr.failed .muted {
   margin: 14px 0 6px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .code {
@@ -317,16 +318,14 @@ tr.failed .muted {
   border-radius: 4px;
 }
 
-.j-key {
-  color: var(--j-key);
-}
-.j-str {
+.j-string {
   color: var(--j-str);
 }
-.j-num {
+.j-number {
   color: var(--j-num);
 }
-.j-lit {
+.j-lit,
+.j-boolean {
   color: var(--j-lit);
 }
 
@@ -338,7 +337,7 @@ tr.failed .muted {
 
   .list {
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
   }
 
   .filter {

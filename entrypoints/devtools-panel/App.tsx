@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
 import { decodeTrpc } from '@/lib/trpc';
-import { Body, Json } from './Json';
+import { Body, Value } from './Json';
 
 type Row = {
   id: number;
@@ -147,7 +147,7 @@ export default function App() {
         </div>
 
         <section className="detail" aria-label="Call details">
-          {selected ? <Detail row={selected} /> : <p className="empty muted">Select a call to see its input and output.</p>}
+          {selected ? <Detail key={selected.id} row={selected} /> : <p className="empty muted">Select a call to see its input and output.</p>}
         </section>
       </main>
     </div>
@@ -179,22 +179,22 @@ function Detail({ row }: { row: Row }) {
       {call ? (
         <>
           <h3>Input</h3>
-          {call.input === undefined ? <p className="muted">No input</p> : <Json value={call.input} />}
+          {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" />}
           <h3>{call.error ? 'Error' : 'Output'}</h3>
           {call.error ? (
-            <Json value={call.error} />
+            <Value value={call.error} label="Error" />
           ) : call.output === undefined ? (
             <p className="muted">No output</p>
           ) : (
-            <Json value={call.output} />
+            <Value value={call.output} label="Output" />
           )}
         </>
       ) : (
         <>
           <h3>Request body</h3>
-          <Body text={req.requestBody} />
+          <Body text={req.requestBody} label="Request body" />
           <h3>Response body</h3>
-          <Body text={req.responseBody} />
+          <Body text={req.responseBody} label="Response body" />
         </>
       )}
     </>
