@@ -27,7 +27,8 @@ let nextId = 0;
 
 const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
 const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
-const statusOf = (row: Row) => (row.call ? (row.call.error?.code ?? 'OK') : String(row.httpStatus));
+const statusOf = (row: Row) =>
+  row.call?.error?.code ?? (row.call && !row.req.responseDropped ? 'OK' : String(row.httpStatus));
 const failed = (row: Row) => (row.call ? Boolean(row.call.error) : row.httpStatus >= 400);
 const shortUrl = (row: Row, reveal = false) => {
   const url = new URL(row.req.url);
@@ -150,6 +151,7 @@ export default function App() {
           responseHeaders: headerMap(har.response.headers),
           responseBody: content ?? '',
           responseEncoding: encoding || undefined,
+          responseDropped: !content && Math.max(har.response.content?.size ?? 0, har.response.bodySize ?? 0) > 0,
         };
         const base = { req, httpStatus: har.response.status, time: har.time, timings: har.timings as Timings | undefined };
         const calls = decodeGrpcWeb(req) ?? decodeConnect(req) ?? decodeTrpc(req);
@@ -376,6 +378,15 @@ export default function App() {
   );
 }
 
+const DroppedBody = () => (
+  <p className="notice">
+    Chrome didn't keep this response body, so there's nothing to decode. The Network tab shows the same thing as
+    "Failed to load response data". It usually happens when the page navigates or reloads while the request is in
+    flight, or when DevTools runs out of buffer for large responses. Turn on Preserve log in the Network tab, which
+    makes Chrome keep bodies across navigations, then run the request again.
+  </p>
+);
+
 const InferredTag = () => (
   <span className="tag" title="Decoded without a .proto schema: field numbers are real, field types are guesses">
     inferred
@@ -454,7 +465,9 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
             {call.error ? 'Error' : 'Output'}
             {call.inferred && !call.error && <InferredTag />}
           </h3>
-          {call.error ? (
+          {req.responseDropped ? (
+            <DroppedBody />
+          ) : call.error ? (
             <Value value={call.error} label="Error" reveal={reveal} />
           ) : call.output === undefined ? (
             <p className="muted">No output</p>
@@ -473,7 +486,7 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
           <h3>Request body</h3>
           <Body text={req.requestBody} label="Request body" reveal={reveal} />
           <h3>Response body{req.responseEncoding === 'base64' ? ' (base64)' : ''}</h3>
-          <Body text={req.responseBody} label="Response body" reveal={reveal} />
+          {req.responseDropped ? <DroppedBody /> : <Body text={req.responseBody} label="Response body" reveal={reveal} />}
         </>
       )}
       {row.timings && <Timing timings={row.timings} />}

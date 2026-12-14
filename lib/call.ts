@@ -7,6 +7,7 @@ export type RawRequest = {
   responseHeaders?: Record<string, string>;
   responseBody: string;
   responseEncoding?: string;
+  responseDropped?: boolean;
 };
 
 export type Call = {

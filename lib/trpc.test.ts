@@ -85,3 +85,14 @@ test('httpBatchStreamLink with superjson keeps rich types', () => {
     call('ping', { output: 'pong' }),
   ]);
 });
+
+test('a call whose response body Chrome dropped keeps its procedure and input', () => {
+  const req = { ...superjsonFixtures['batch-3-queries'], responseBody: '', responseDropped: true };
+  assert.deepEqual(decodeTrpc(req), [
+    call('greet', { input: { name: 'Ada' } }),
+    call('user.byId', { input: 7 }),
+    call('ping', {}),
+  ]);
+  assert.equal(decodeTrpc({ ...req, responseDropped: false }), null);
+  assert.equal(decodeTrpc({ ...req, url: 'https://x.dev/api/other?batch=1' }), null);
+});

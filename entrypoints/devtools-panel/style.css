@@ -477,3 +477,13 @@ tbody tr.batch-start td {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.notice {
+  margin: 0;
+  padding: 8px 10px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface);
+  border-left: 2px solid var(--j-lit);
+  border-radius: 2px;
+}

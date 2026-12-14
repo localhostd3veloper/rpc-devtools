@@ -81,26 +81,31 @@ function readBody(text: string): Body | null {
 }
 
 export function decodeTrpc(req: RawRequest): Call[] | null {
-  const body = readBody(req.responseBody);
-  if (!body) return null;
-  const { envelopes } = body;
-  if (!envelopes.length || !envelopes.every(isEnvelope)) return null;
-
   const url = new URL(req.url);
   const procedures = decodeURIComponent(url.pathname.split('/').pop() ?? '').split(',');
   const batched = url.searchParams.get('batch') === '1';
-  if (batched !== body.isArray || procedures.length !== envelopes.length) return null;
+
+  const dropped = req.responseDropped && !req.responseBody;
+  const body = dropped ? null : readBody(req.responseBody);
+  if (body) {
+    if (!body.envelopes.length || !body.envelopes.every(isEnvelope)) return null;
+    if (batched !== body.isArray || procedures.length !== body.envelopes.length) return null;
+  } else if (!dropped || !/\/trpc\//.test(url.pathname)) {
+    return null;
+  }
+  const envelopes = (body?.envelopes ?? []) as Envelope[];
 
   const rawInput = req.method === 'GET' ? url.searchParams.get('input') : req.requestBody;
   const input = parse(rawInput) as Record<string, unknown> | undefined;
   const inputOf = (i: number) => (batched ? input?.[i] : input);
 
   const inputsWrapped = procedures.every((_, i) => isWrapped(inputOf(i)));
-  const transformed = body.deserialized
-    ? inputsWrapped
-    : inputsWrapped && envelopes.every((e) => isWrapped(e.result ? e.result.data : e.error));
+  const transformed =
+    !body || body.deserialized
+      ? inputsWrapped
+      : inputsWrapped && envelopes.every((e) => isWrapped(e.result ? e.result.data : e.error));
   const decodeInput = transformed ? unwrap : (v: unknown) => v;
-  const decodeResult = body.deserialized ? toDisplay : decodeInput;
+  const decodeResult = body?.deserialized ? toDisplay : decodeInput;
 
   return procedures.map((procedure, i) => {
     const { result, error } = envelopes[i] ?? {};
