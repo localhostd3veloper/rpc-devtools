@@ -427,3 +427,53 @@ tbody tr.batch-start td {
   border-radius: 3px;
   vertical-align: 1px;
 }
+
+.select {
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.copy-label {
+  margin-right: 2px;
+  color: var(--text-muted);
+}
+
+.timing {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  gap: 4px 8px;
+  align-items: center;
+  font-size: 11px;
+}
+
+.timing-label {
+  color: var(--text-muted);
+}
+
+.timing-track {
+  position: relative;
+  height: 8px;
+}
+
+.timing-bar {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.timing-bar.wait {
+  background: var(--blue);
+}
+
+.timing-ms {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

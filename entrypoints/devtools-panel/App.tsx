@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
+import { toCurl } from '@/lib/curl';
 import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
@@ -12,6 +13,7 @@ type Row = {
   req: RawRequest;
   httpStatus: number;
   time: number;
+  timings?: Timings;
   call?: Call;
   batch?: { index: number; size: number };
 };
@@ -52,6 +54,52 @@ const PROTOCOL: Record<Call['protocol'], { label: string; unit: string }> = {
 const headerMap = (headers: { name: string; value: string }[] | undefined) =>
   Object.fromEntries((headers ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
 
+type Timings = Partial<Record<'blocked' | 'dns' | 'connect' | 'ssl' | 'send' | 'wait' | 'receive', number>>;
+
+const PHASES = [
+  ['blocked', 'Queued'],
+  ['dns', 'DNS'],
+  ['connect', 'Connect'],
+  ['send', 'Send'],
+  ['wait', 'Waiting for server'],
+  ['receive', 'Download'],
+] as const;
+
+function asJson(row: Row, reveal: boolean) {
+  const { call, req } = row;
+  const value = call
+    ? { protocol: call.protocol, procedure: call.procedure, input: call.input, ...(call.error ? { error: call.error } : { output: call.output }) }
+    : { method: req.method, url: req.url, status: row.httpStatus, requestBody: req.requestBody, responseBody: req.responseBody };
+  return JSON.stringify(reveal ? value : redact(value), null, 2);
+}
+
+function Timing({ timings }: { timings: Timings }) {
+  let offset = 0;
+  const phases = PHASES.map(([key, label]) => {
+    const ms = Math.max(0, timings[key] ?? 0);
+    const start = offset;
+    offset += ms;
+    return [label, ms, start] as const;
+  }).filter(([, ms]) => ms > 0);
+  if (!phases.length) return null;
+  return (
+    <>
+      <h3>Timing</h3>
+      <div className="timing">
+        {phases.map(([label, ms, start]) => (
+          <Fragment key={label}>
+            <span className="timing-label">{label}</span>
+            <span className="timing-track">
+              <span className={`timing-bar ${label === 'Waiting for server' ? 'wait' : ''}`} style={{ left: `${(start / offset) * 100}%`, width: `${Math.max(1, (ms / offset) * 100)}%` }} />
+            </span>
+            <span className="timing-ms">{ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms</span>
+          </Fragment>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function forAi(row: Row, reveal: boolean) {
   const json = (v: unknown) => '```json\n' + JSON.stringify(reveal ? v : redact(v), null, 2) + '\n```';
   const { call, req } = row;
@@ -77,6 +125,8 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<number>();
   const [filter, setFilter] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const [protocol, setProtocol] = useState<Call['protocol'] | ''>('');
+  const [status, setStatus] = useState<'' | 'failed' | 'ok'>('');
   const [reveal, setReveal] = useState(false);
   const [raw, setRaw] = useState(false);
   const [preserve, setPreserve] = useState(() => localStorage.getItem(PRESERVE_KEY) === '1');
@@ -101,7 +151,7 @@ export default function App() {
           responseBody: content ?? '',
           responseEncoding: encoding || undefined,
         };
-        const base = { req, httpStatus: har.response.status, time: har.time };
+        const base = { req, httpStatus: har.response.status, time: har.time, timings: har.timings as Timings | undefined };
         const calls = decodeGrpcWeb(req) ?? decodeConnect(req) ?? decodeTrpc(req);
         const added: Row[] = calls
           ? calls.map((call, index) => ({
@@ -129,8 +179,14 @@ export default function App() {
 
   const visible = useMemo(() => {
     const needle = filter.trim().toLowerCase();
-    return rows.filter((r) => (showAll || r.call) && nameOf(r).toLowerCase().includes(needle));
-  }, [rows, filter, showAll]);
+    return rows.filter(
+      (r) =>
+        (showAll || r.call) &&
+        (!protocol || r.call?.protocol === protocol) &&
+        (!status || (status === 'failed') === failed(r)) &&
+        nameOf(r).toLowerCase().includes(needle),
+    );
+  }, [rows, filter, showAll, protocol, status]);
 
   const selected = visible.find((r) => r.id === selectedId);
   const callCount = rows.filter((r) => r.call).length;
@@ -199,6 +255,19 @@ export default function App() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
+        <select className="select" aria-label="Protocol" value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}>
+          <option value="">All protocols</option>
+          {(Object.keys(PROTOCOL) as Call['protocol'][]).map((p) => (
+            <option key={p} value={p}>
+              {PROTOCOL[p].label}
+            </option>
+          ))}
+        </select>
+        <select className="select" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+          <option value="">Any status</option>
+          <option value="failed">Failed</option>
+          <option value="ok">Succeeded</option>
+        </select>
         <label className="check">
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
           All requests
@@ -318,11 +387,11 @@ type DetailProps = { row: Row; reveal: boolean; raw: boolean; onRaw: (raw: boole
 function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
   const { call, req } = row;
   const query = [...new URL(req.url).searchParams];
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState('');
 
   useEffect(() => {
     if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
+    const timer = setTimeout(() => setCopied(''), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
 
@@ -345,9 +414,18 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
               {raw ? 'Decoded' : 'Raw'}
             </button>
           )}
-          <button type="button" className="tool" onClick={() => setCopied(copyText(forAi(row, reveal)))}>
-            {copied ? 'Copied' : 'Copy for AI'}
-          </button>
+          <span className="copy-label">Copy</span>
+          {(
+            [
+              ['AI', 'Copy for AI: a short summary to paste into a chat', () => forAi(row, reveal)],
+              ['JSON', 'Copy the decoded call as JSON', () => asJson(row, reveal)],
+              ['cURL', 'Copy the request as a cURL command', () => toCurl(req, reveal)],
+            ] as const
+          ).map(([label, title, text]) => (
+            <button key={label} type="button" className="tool" title={title} onClick={() => setCopied(copyText(text()) ? label : '')}>
+              {copied === label ? 'Copied' : label}
+            </button>
+          ))}
           <button type="button" className="tool" aria-label="Close details" title="Close (Esc)" onClick={onClose}>
             Close
           </button>
@@ -398,6 +476,7 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
           <Body text={req.responseBody} label="Response body" reveal={reveal} />
         </>
       )}
+      {row.timings && <Timing timings={row.timings} />}
     </>
   );
 }
