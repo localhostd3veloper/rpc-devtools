@@ -6,12 +6,13 @@ const BINARY = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
+const octal = (byte: number) => `\\${byte.toString(8).padStart(3, '0')}`;
 const printfEscape = (s: string) =>
   s.replace(/[\\%]|[^\x20-\x7e]/g, (c) => {
     if (c === '\\') return '\\\\';
     if (c === '%') return '%%';
     const code = c.charCodeAt(0);
-    return code <= 0xff ? `\\x${code.toString(16).padStart(2, '0')}` : [...new TextEncoder().encode(c)].map((b) => `\\x${b.toString(16)}`).join('');
+    return code <= 0xff ? octal(code) : [...new TextEncoder().encode(c)].map(octal).join('');
   });
 
 export function toCurl(req: RawRequest, reveal: boolean): string {

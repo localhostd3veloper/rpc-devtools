@@ -30,7 +30,7 @@ test('json post with masked secrets', () => {
 test('binary bodies go through printf byte for byte', () => {
   const req = grpcWeb['unary-binary'];
   const curl = toCurl(req, true);
-  assert.match(curl, /^printf '\\x00\\x00\\x00\\x00\\x02\\x08\\x07' \| curl/);
+  assert.match(curl, /^printf '\\000\\000\\000\\000\\002\\010\\007' \| curl/);
   const printed = execFileSync('sh', ['-c', curl.split(' | ')[0]!]);
   assert.deepEqual([...printed], [...Buffer.from(req.requestBody, 'latin1')]);
 });
