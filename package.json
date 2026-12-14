@@ -1,0 +1,34 @@
+{
+  "name": "rpc-devtools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Decode tRPC, gRPC-web and Connect traffic in DevTools",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
+    "compile": "tsc --noEmit",
+    "test": "node --test 'lib/**/*.test.ts'",
+    "record:trpc": "node scripts/record-trpc.ts",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@trpc/client": "^11.36.15",
+    "@trpc/server": "^11.36.15",
+    "@types/chrome": "^0.3.10",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@wxt-dev/module-react": "^1.1.5",
+    "typescript": "^5.9.3",
+    "web-ext": "^10.5.0",
+    "wxt": "^0.21.3"
+  }
+}

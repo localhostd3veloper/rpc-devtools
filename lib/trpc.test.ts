@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fixtures from '../fixtures/trpc-v11.json' with { type: 'json' };
+import { decodeTrpc } from './trpc.ts';
+
+const call = (procedure: string, rest: object) => ({ protocol: 'trpc', procedure, input: undefined, output: undefined, error: undefined, ...rest });
+
+test('batch of 3 queries becomes 3 calls matched by index', () => {
+  assert.deepEqual(decodeTrpc(fixtures['batch-3-queries']), [
+    call('greet', { input: { name: 'Ada' }, output: 'hi Ada' }),
+    call('user.byId', { input: 7, output: { id: 7, name: 'Ada' } }),
+    call('ping', { output: 'pong' }),
+  ]);
+});
+
+test('error envelope inside a batch', () => {
+  assert.deepEqual(decodeTrpc(fixtures['batch-with-error']), [
+    call('greet', { input: { name: 'Ada' }, output: 'hi Ada' }),
+    call('fail', { error: { code: 'NOT_FOUND', message: 'no such thing' } }),
+  ]);
+});
+
+test('batched mutation reads input from the POST body', () => {
+  assert.deepEqual(decodeTrpc(fixtures['batch-mutation']), [call('add', { input: { a: 2, b: 3 }, output: 5 })]);
+});
+
+test('httpLink without batching', () => {
+  assert.deepEqual(decodeTrpc(fixtures['single-query']), [call('greet', { input: { name: 'Ada' }, output: 'hi Ada' })]);
+  assert.deepEqual(decodeTrpc(fixtures['single-mutation']), [call('add', { input: { a: 2, b: 3 }, output: 5 })]);
+  assert.deepEqual(decodeTrpc(fixtures['single-error']), [
+    call('fail', { error: { code: 'NOT_FOUND', message: 'no such thing' } }),
+  ]);
+});
+
+test('non-tRPC traffic is ignored', () => {
+  const get = (url: string, responseBody: string) => decodeTrpc({ method: 'GET', url, responseBody });
+  assert.equal(get('https://x.dev/api/users', '[{"id":1}]'), null);
+  assert.equal(get('https://x.dev/', '<html></html>'), null);
+  assert.equal(get('https://x.dev/rpc', '{"jsonrpc":"2.0","result":1,"id":1}'), null);
+  assert.equal(get('https://x.dev/a,b?batch=1', '[{"result":{"data":1}}]'), null);
+});
