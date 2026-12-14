@@ -62,8 +62,8 @@ function jsonEnd(s: string, from: number): number {
   return -1;
 }
 
-// Chrome reads +json bodies as UTF-8 text, so any envelope byte >= 0x80 (a 0x80 trailer
-// flag, a length byte) arrives as U+FFFD and the lengths can no longer be trusted.
+// A body saved as UTF-8 text (HAR exports, some capture tools) turns any envelope byte
+// >= 0x80, such as a 0x80 trailer flag or a length byte, into U+FFFD, so lengths can't be trusted.
 function parseJsonEnvelopes(s: string): Envelope[] | null {
   const envelopes: Envelope[] = [];
   for (let at = 0; at < s.length; ) {

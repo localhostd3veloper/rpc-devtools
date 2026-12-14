@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RPC Devtools demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 14px/1.5 system-ui, sans-serif;
+      }
+      body {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 20px;
+        color: GrayText;
+      }
+      section {
+        margin-bottom: 18px;
+      }
+      h2 {
+        font-size: 13px;
+        margin: 0 0 6px;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+        background: Canvas;
+        color: CanvasText;
+        cursor: pointer;
+      }
+      button:hover {
+        background: color-mix(in srgb, CanvasText 6%, Canvas);
+      }
+      #all {
+        font-weight: 600;
+        margin-bottom: 20px;
+      }
+      #log {
+        font: 12px ui-monospace, monospace;
+        color: GrayText;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>RPC Devtools demo</h1>
+    <p>Open DevTools, pick the RPC tab, then send some requests. Every button below hits a real server on this page.</p>
+    <button id="all" type="button">Run every request</button>
+    <div id="groups"></div>
+    <div id="log"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

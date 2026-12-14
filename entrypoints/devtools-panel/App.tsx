@@ -52,6 +52,11 @@ const PROTOCOL: Record<Call['protocol'], { label: string; unit: string }> = {
   connect: { label: 'Connect', unit: 'method' },
 };
 
+const bodyExpected = (har: chrome.devtools.network.Request) =>
+  Math.max(har.response.content?.size ?? 0, har.response.bodySize ?? 0) > 0 ||
+  Boolean((har.response as { _error?: string })._error) ||
+  har.request.headers.some((h) => h.name.toLowerCase() === 'trpc-accept' && h.value.includes('jsonl'));
+
 const headerMap = (headers: { name: string; value: string }[] | undefined) =>
   Object.fromEntries((headers ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
 
@@ -151,7 +156,7 @@ export default function App() {
           responseHeaders: headerMap(har.response.headers),
           responseBody: content ?? '',
           responseEncoding: encoding || undefined,
-          responseDropped: !content && Math.max(har.response.content?.size ?? 0, har.response.bodySize ?? 0) > 0,
+          responseDropped: !content && bodyExpected(har),
         };
         const base = { req, httpStatus: har.response.status, time: har.time, timings: har.timings as Timings | undefined };
         const calls = decodeGrpcWeb(req) ?? decodeConnect(req) ?? decodeTrpc(req);
@@ -331,7 +336,7 @@ export default function App() {
                     <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
                       {nameOf(r)}
                     </td>
-                    <td>{statusOf(r)}</td>
+                    <td title={statusOf(r)}>{statusOf(r)}</td>
                     <td>{r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}</td>
                     <td className="muted">{r.batch && `${r.batch.index + 1} of ${r.batch.size}`}</td>
                     <td className="num muted">{Math.round(r.time)} ms</td>
@@ -378,12 +383,17 @@ export default function App() {
   );
 }
 
-const DroppedBody = () => (
+const DroppedBody = ({ req }: { req: RawRequest }) => (
   <p className="notice">
-    Chrome didn't keep this response body, so there's nothing to decode. The Network tab shows the same thing as
-    "Failed to load response data". It usually happens when the page navigates or reloads while the request is in
-    flight, or when DevTools runs out of buffer for large responses. Turn on Preserve log in the Network tab, which
-    makes Chrome keep bodies across navigations, then run the request again.
+    {req.requestHeaders?.['trpc-accept']?.includes('jsonl')
+      ? `This batch came from httpBatchStreamLink, which cancels its request as soon as the last result arrives.
+        Chrome throws away the body of a cancelled request, so the outputs never reach DevTools; the Network tab
+        shows it as "(canceled)". Procedures and inputs are still here. To see outputs, use httpBatchLink while you
+        debug.`
+      : `Chrome didn't keep this response body, so there's nothing to decode. The Network tab shows the same thing as
+        "Failed to load response data". It usually happens when the page navigates or reloads while the request is in
+        flight, or when DevTools runs out of buffer for large responses. Turn on Preserve log in the Network tab,
+        which makes Chrome keep bodies across navigations, then run the request again.`}
   </p>
 );
 
@@ -466,7 +476,7 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
             {call.inferred && !call.error && <InferredTag />}
           </h3>
           {req.responseDropped ? (
-            <DroppedBody />
+            <DroppedBody req={req} />
           ) : call.error ? (
             <Value value={call.error} label="Error" reveal={reveal} />
           ) : call.output === undefined ? (
@@ -486,7 +496,7 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
           <h3>Request body</h3>
           <Body text={req.requestBody} label="Request body" reveal={reveal} />
           <h3>Response body{req.responseEncoding === 'base64' ? ' (base64)' : ''}</h3>
-          {req.responseDropped ? <DroppedBody /> : <Body text={req.responseBody} label="Response body" reveal={reveal} />}
+          {req.responseDropped ? <DroppedBody req={req} /> : <Body text={req.responseBody} label="Response body" reveal={reveal} />}
         </>
       )}
       {row.timings && <Timing timings={row.timings} />}
