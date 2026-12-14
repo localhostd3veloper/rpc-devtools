@@ -37,36 +37,79 @@ function toDisplay(value: unknown): unknown {
   return value;
 }
 
-const unwrap = (v: unknown) =>
-  isWrapped(v) ? toDisplay(superjson.deserialize(v as Parameters<typeof superjson.deserialize>[0])) : v;
+const deserialize = (v: Wrapped) => superjson.deserialize(v as Parameters<typeof superjson.deserialize>[0]);
+const unwrap = (v: unknown) => (isWrapped(v) ? toDisplay(deserialize(v)) : v);
+
+type Declaration = [key: string | number | null, kind: number, chunk: number];
+
+function hydrateJsonl(lines: unknown[]): unknown[] | null {
+  const [head, ...rest] = lines;
+  if (!isObject(head) || Array.isArray(head)) return null;
+  const keys = Object.keys(head);
+  if (!keys.length || !keys.every((k, i) => k === String(i))) return null;
+
+  const chunks = new Map<number, [status: number, encoded: unknown][]>();
+  for (const line of rest) {
+    if (!Array.isArray(line) || typeof line[0] !== 'number') return null;
+    chunks.set(line[0], [...(chunks.get(line[0]) ?? []), [line[1], line[2]]]);
+  }
+
+  const hydrate = (encoded: unknown): unknown => {
+    if (!Array.isArray(encoded) || !Array.isArray(encoded[0])) return undefined;
+    let value: unknown = encoded[0][0];
+    for (const [key, kind, chunk] of encoded.slice(1) as Declaration[]) {
+      const parts = chunks.get(chunk) ?? [];
+      const sub = kind === 0 ? hydrate(parts[0]?.[1]) : parts.filter(([status]) => status === 0).map(([, v]) => hydrate(v));
+      if (key === null) value = sub;
+      else if (isObject(value)) value[key] = sub;
+    }
+    return value;
+  };
+  return keys.map((k) => hydrate(head[k]));
+}
+
+type Body = { envelopes: unknown[]; isArray: boolean; deserialized: boolean };
+
+function readBody(text: string): Body | null {
+  const body = parse(text);
+  if (body !== undefined) return { envelopes: Array.isArray(body) ? body : [body], isArray: Array.isArray(body), deserialized: false };
+  const lines = text.split('\n').filter((line) => line.trim()).map(parse);
+  if (lines.length < 2 || lines.some((line) => line === undefined)) return null;
+  const deserialized = lines.every(isWrapped);
+  const envelopes = hydrateJsonl(deserialized ? lines.map((line) => deserialize(line as Wrapped)) : lines);
+  return envelopes && { envelopes, isArray: true, deserialized };
+}
 
 export function decodeTrpc(req: RawRequest): Call[] | null {
-  const body = parse(req.responseBody);
-  const envelopes = Array.isArray(body) ? body : [body];
+  const body = readBody(req.responseBody);
+  if (!body) return null;
+  const { envelopes } = body;
   if (!envelopes.length || !envelopes.every(isEnvelope)) return null;
 
   const url = new URL(req.url);
   const procedures = decodeURIComponent(url.pathname.split('/').pop() ?? '').split(',');
   const batched = url.searchParams.get('batch') === '1';
-  if (batched !== Array.isArray(body) || procedures.length !== envelopes.length) return null;
+  if (batched !== body.isArray || procedures.length !== envelopes.length) return null;
 
   const rawInput = req.method === 'GET' ? url.searchParams.get('input') : req.requestBody;
   const input = parse(rawInput) as Record<string, unknown> | undefined;
   const inputOf = (i: number) => (batched ? input?.[i] : input);
 
-  const transformed =
-    envelopes.every((e) => isWrapped(e.result ? e.result.data : e.error)) &&
-    procedures.every((_, i) => isWrapped(inputOf(i)));
-  const decode = transformed ? unwrap : (v: unknown) => v;
+  const inputsWrapped = procedures.every((_, i) => isWrapped(inputOf(i)));
+  const transformed = body.deserialized
+    ? inputsWrapped
+    : inputsWrapped && envelopes.every((e) => isWrapped(e.result ? e.result.data : e.error));
+  const decodeInput = transformed ? unwrap : (v: unknown) => v;
+  const decodeResult = body.deserialized ? toDisplay : decodeInput;
 
   return procedures.map((procedure, i) => {
     const { result, error } = envelopes[i] ?? {};
-    const err = decode(error) as ErrorShape | undefined;
+    const err = decodeResult(error) as ErrorShape | undefined;
     return {
       protocol: 'trpc',
       procedure,
-      input: decode(inputOf(i)),
-      output: decode(result?.data),
+      input: decodeInput(inputOf(i)),
+      output: decodeResult(result?.data),
       error: err && { code: err.data?.code ?? String(err.code), message: err.message },
     };
   });

@@ -67,3 +67,21 @@ test('a plain app returning a json key is not mistaken for superjson', () => {
   const res = decodeTrpc({ method: 'GET', url: 'https://x.dev/api/trpc/doc.get', responseBody: '{"result":{"data":{"json":"{}"}}}' });
   assert.deepEqual(res?.[0]?.output, { json: '{}' });
 });
+
+test('httpBatchStreamLink: jsonl batches resolve placeholders, errors included', () => {
+  for (const set of [fixtures, superjsonFixtures]) {
+    assert.deepEqual(decodeTrpc(set['stream-batch']), [
+      call('greet', { input: { name: 'Ada' }, output: 'hi Ada' }),
+      call('fail', { error: { code: 'NOT_FOUND', message: 'no such thing' } }),
+      call('user.byId', { input: 7, output: { id: 7, name: 'Ada' } }),
+    ]);
+    assert.deepEqual(decodeTrpc(set['stream-mutation']), [call('add', { input: { a: 2, b: 3 }, output: 5 })]);
+  }
+});
+
+test('httpBatchStreamLink with superjson keeps rich types', () => {
+  assert.deepEqual(decodeTrpc(superjsonFixtures['stream-rich-types']), [
+    call('event', { output: { at: '2026-12-15T10:00:00.000Z', note: undefined, tags: ['a'] } }),
+    call('ping', { output: 'pong' }),
+  ]);
+});

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { initTRPC, TRPCError } from '@trpc/server';
 import { createHTTPServer } from '@trpc/server/adapters/standalone';
-import { createTRPCClient, httpBatchLink, httpLink } from '@trpc/client';
+import { createTRPCClient, httpBatchLink, httpBatchStreamLink, httpLink } from '@trpc/client';
 import superjson from 'superjson';
 import type { RawRequest } from '../lib/call.ts';
 
@@ -37,11 +37,12 @@ async function record(file: string, transformer?: typeof superjson) {
     return res;
   };
 
-  const links = (link: typeof httpLink | typeof httpBatchLink) => [
+  const links = (link: typeof httpLink | typeof httpBatchLink | typeof httpBatchStreamLink) => [
     link({ url, fetch: recordingFetch, transformer } as never),
   ];
   const batch = createTRPCClient<typeof appRouter>({ links: links(httpBatchLink) });
   const single = createTRPCClient<typeof appRouter>({ links: links(httpLink) });
+  const stream = createTRPCClient<typeof appRouter>({ links: links(httpBatchStreamLink) });
 
   const fixtures: Record<string, RawRequest> = {};
   const run = async (name: string, call: () => Promise<unknown>) => {
@@ -61,6 +62,11 @@ async function record(file: string, transformer?: typeof superjson) {
   await run('single-mutation', () => single.add.mutate({ a: 2, b: 3 }));
   await run('single-error', () => single.fail.query());
   if (transformer) await run('rich-types', () => single.event.query());
+  await run('stream-batch', () =>
+    Promise.allSettled([stream.greet.query({ name: 'Ada' }), stream.fail.query(), stream.user.byId.query(7)]),
+  );
+  await run('stream-mutation', () => stream.add.mutate({ a: 2, b: 3 }));
+  if (transformer) await run('stream-rich-types', () => Promise.all([stream.event.query(), stream.ping.query()]));
 
   writeFileSync(new URL(`../fixtures/${file}`, import.meta.url), JSON.stringify(fixtures, null, 2) + '\n');
   server.close();
