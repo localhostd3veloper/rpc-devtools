@@ -89,6 +89,10 @@ body {
   cursor: pointer;
 }
 
+.tool[aria-pressed='true'] {
+  color: var(--blue);
+}
+
 .tool:hover:not(:disabled) {
   background: var(--hover);
   border-color: var(--line);

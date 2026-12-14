@@ -76,6 +76,7 @@ export default function App() {
   const [filter, setFilter] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [reveal, setReveal] = useState(false);
+  const [raw, setRaw] = useState(false);
   const [preserve, setPreserve] = useState(() => localStorage.getItem(PRESERVE_KEY) === '1');
   const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || DEFAULT_SPLIT));
   const stacked = useMedia(STACK_QUERY);
@@ -294,7 +295,7 @@ export default function App() {
               onKeyDown={onDividerKey}
             />
             <section className="detail" aria-label="Call details">
-              <Detail key={selected.id} row={selected} reveal={reveal} onClose={() => setSelectedId(undefined)} />
+              <Detail key={selected.id} row={selected} reveal={reveal} raw={raw} onRaw={setRaw} onClose={() => setSelectedId(undefined)} />
             </section>
           </>
         )}
@@ -303,8 +304,11 @@ export default function App() {
   );
 }
 
-function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: () => void }) {
+type DetailProps = { row: Row; reveal: boolean; raw: boolean; onRaw: (raw: boolean) => void; onClose: () => void };
+
+function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
   const { call, req } = row;
+  const query = [...new URL(req.url).searchParams];
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -327,6 +331,11 @@ function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: 
                 </Fragment>
               ))}
           </h2>
+          {call && (
+            <button type="button" className="tool" aria-pressed={raw} title="Show the request as it went over the wire" onClick={() => onRaw(!raw)}>
+              {raw ? 'Decoded' : 'Raw'}
+            </button>
+          )}
           <button type="button" className="tool" onClick={() => setCopied(copyText(forAi(row, reveal)))}>
             {copied ? 'Copied' : 'Copy for AI'}
           </button>
@@ -350,7 +359,7 @@ function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: 
           {shortUrl(row, reveal)}
         </p>
       </div>
-      {call ? (
+      {call && !raw ? (
         <>
           <h3>Input</h3>
           {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" reveal={reveal} />}
@@ -365,9 +374,15 @@ function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: 
         </>
       ) : (
         <>
+          {query.length > 0 && (
+            <>
+              <h3>Query</h3>
+              <Value value={Object.fromEntries(query)} label="Query" reveal={reveal} />
+            </>
+          )}
           <h3>Request body</h3>
           <Body text={req.requestBody} label="Request body" reveal={reveal} />
-          <h3>Response body</h3>
+          <h3>Response body{req.responseEncoding === 'base64' ? ' (base64)' : ''}</h3>
           <Body text={req.responseBody} label="Response body" reveal={reveal} />
         </>
       )}
