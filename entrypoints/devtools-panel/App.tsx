@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
+import { redact } from '@/lib/redact';
 import { decodeTrpc } from '@/lib/trpc';
+import { copyText } from './copy';
 import { Body, Value } from './Json';
 
 type Row = {
@@ -12,18 +14,66 @@ type Row = {
   batch?: { index: number; size: number };
 };
 
+const SPLIT_KEY = 'rpc-devtools:split';
+const PRESERVE_KEY = 'rpc-devtools:preserve';
+const DEFAULT_SPLIT = 0.58;
+const STACK_QUERY = '(max-width: 640px)';
+
 let nextId = 0;
 
+const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
 const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
 const statusOf = (row: Row) => (row.call ? (row.call.error?.code ?? 'OK') : String(row.httpStatus));
 const failed = (row: Row) => (row.call ? Boolean(row.call.error) : row.httpStatus >= 400);
+const shortUrl = (row: Row) => {
+  const url = new URL(row.req.url);
+  return row.call ? url.origin + url.pathname : row.req.url;
+};
+
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const list = matchMedia(query);
+    const onChange = () => setMatches(list.matches);
+    list.addEventListener('change', onChange);
+    return () => list.removeEventListener('change', onChange);
+  }, [query]);
+  return matches;
+}
+
+function forAi(row: Row, reveal: boolean) {
+  const json = (v: unknown) => '```json\n' + JSON.stringify(reveal ? v : redact(v), null, 2) + '\n```';
+  const { call, req } = row;
+  if (!call) {
+    return [`${req.method} ${req.url} returned HTTP ${row.httpStatus} in ${Math.round(row.time)} ms.`, '', 'Request body:', req.requestBody ?? '(empty)', '', 'Response body:', req.responseBody || '(empty)'].join('\n');
+  }
+  const outcome = call.error ? `failed with ${call.error.code}` : 'succeeded';
+  return [
+    `tRPC procedure \`${call.procedure}\` ${outcome} (HTTP ${req.method} ${row.httpStatus}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
+    `Endpoint: ${shortUrl(row)}`,
+    '',
+    'Input:',
+    call.input === undefined ? '(none)' : json(call.input),
+    '',
+    call.error ? 'Error:' : 'Output:',
+    json(call.error ?? call.output),
+  ].join('\n');
+}
 
 export default function App() {
   const [rows, setRows] = useState<Row[]>([]);
   const [selectedId, setSelectedId] = useState<number>();
   const [filter, setFilter] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [preserve, setPreserve] = useState(() => localStorage.getItem(PRESERVE_KEY) === '1');
+  const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || DEFAULT_SPLIT));
+  const stacked = useMedia(STACK_QUERY);
   const listRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLElement>(null);
+  const dragSplit = useRef(split);
+  const preserveRef = useRef(preserve);
+  preserveRef.current = preserve;
 
   useEffect(() => {
     const onFinished = (har: chrome.devtools.network.Request) => {
@@ -47,8 +97,17 @@ export default function App() {
         setRows((prev) => [...prev, ...added]);
       });
     };
+    const onNavigated = () => {
+      if (preserveRef.current) return;
+      setRows([]);
+      setSelectedId(undefined);
+    };
     chrome.devtools.network.onRequestFinished.addListener(onFinished);
-    return () => chrome.devtools.network.onRequestFinished.removeListener(onFinished);
+    chrome.devtools.network.onNavigated.addListener(onNavigated);
+    return () => {
+      chrome.devtools.network.onRequestFinished.removeListener(onFinished);
+      chrome.devtools.network.onNavigated.removeListener(onNavigated);
+    };
   }, []);
 
   const visible = useMemo(() => {
@@ -59,21 +118,59 @@ export default function App() {
   const selected = visible.find((r) => r.id === selectedId);
   const callCount = rows.filter((r) => r.call).length;
 
+  const select = (row: Row | undefined) => {
+    if (!row) return;
+    setSelectedId(row.id);
+    listRef.current?.querySelector(`[data-id="${row.id}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+
   const onListKey = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step || !visible.length) return;
     e.preventDefault();
     const at = visible.findIndex((r) => r.id === selectedId);
-    const next = visible[Math.min(Math.max(at + step, 0), visible.length - 1)];
-    if (!next) return;
-    setSelectedId(next.id);
-    listRef.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    select(visible[Math.min(Math.max(at + step, 0), visible.length - 1)]);
+  };
+
+  const onPanelKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && selectedId !== undefined) setSelectedId(undefined);
+  };
+
+  const commitSplit = (f: number) => {
+    const next = clampSplit(f);
+    dragSplit.current = next;
+    bodyRef.current?.style.setProperty('--split', String(next));
+    setSplit(next);
+    localStorage.setItem(SPLIT_KEY, String(next));
+  };
+
+  const onDividerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId) || !bodyRef.current) return;
+    const rect = bodyRef.current.getBoundingClientRect();
+    const f = clampSplit(stacked ? (e.clientY - rect.top) / rect.height : (e.clientX - rect.left) / rect.width);
+    dragSplit.current = f;
+    bodyRef.current.style.setProperty('--split', String(f));
+  };
+
+  const onDividerKey = (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -0.05, ArrowUp: -0.05, ArrowRight: 0.05, ArrowDown: 0.05 }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    commitSplit(split + step);
   };
 
   return (
-    <div className="panel">
+    <div className="panel" onKeyDown={onPanelKey}>
       <header className="toolbar">
-        <button type="button" className="tool" onClick={() => setRows([])} disabled={!rows.length}>
+        <button
+          type="button"
+          className="tool"
+          onClick={() => {
+            setRows([]);
+            setSelectedId(undefined);
+          }}
+          disabled={!rows.length}
+        >
           Clear
         </button>
         <span className="sep" />
@@ -89,12 +186,32 @@ export default function App() {
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
           All requests
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={preserve}
+            onChange={(e) => {
+              setPreserve(e.target.checked);
+              localStorage.setItem(PRESERVE_KEY, e.target.checked ? '1' : '0');
+            }}
+          />
+          Preserve log
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
+          Show secrets
+        </label>
         <span className="count">
           {callCount} {callCount === 1 ? 'call' : 'calls'}
         </span>
       </header>
 
-      <main className="body">
+      <main
+        ref={bodyRef}
+        className={selected ? 'body' : 'body solo'}
+        data-stacked={stacked || undefined}
+        style={{ '--split': split } as CSSProperties}
+      >
         <div className="list" ref={listRef} tabIndex={0} onKeyDown={onListKey} aria-label="Captured calls">
           {visible.length ? (
             <table>
@@ -120,7 +237,7 @@ export default function App() {
                     key={r.id}
                     data-id={r.id}
                     aria-selected={r.id === selectedId}
-                    className={failed(r) ? 'failed' : undefined}
+                    className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
                     onClick={() => setSelectedId(r.id)}
                   >
                     <td className="name" title={r.req.url}>
@@ -146,20 +263,55 @@ export default function App() {
           )}
         </div>
 
-        <section className="detail" aria-label="Call details">
-          {selected ? <Detail key={selected.id} row={selected} /> : <p className="empty muted">Select a call to see its input and output.</p>}
-        </section>
+        {selected && (
+          <>
+            <div
+              className="divider"
+              role="separator"
+              tabIndex={0}
+              aria-label="Resize details"
+              aria-orientation={stacked ? 'horizontal' : 'vertical'}
+              aria-valuemin={20}
+              aria-valuemax={80}
+              aria-valuenow={Math.round(split * 100)}
+              onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+              onPointerMove={onDividerMove}
+              onPointerUp={() => commitSplit(dragSplit.current)}
+              onDoubleClick={() => commitSplit(DEFAULT_SPLIT)}
+              onKeyDown={onDividerKey}
+            />
+            <section className="detail" aria-label="Call details">
+              <Detail key={selected.id} row={selected} reveal={reveal} onClose={() => setSelectedId(undefined)} />
+            </section>
+          </>
+        )}
       </main>
     </div>
   );
 }
 
-function Detail({ row }: { row: Row }) {
+function Detail({ row, reveal, onClose }: { row: Row; reveal: boolean; onClose: () => void }) {
   const { call, req } = row;
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   return (
     <>
       <div className="detail-head">
-        <h2>{nameOf(row)}</h2>
+        <div className="detail-title">
+          <h2>{nameOf(row)}</h2>
+          <button type="button" className="tool" onClick={() => setCopied(copyText(forAi(row, reveal)))}>
+            {copied ? 'Copied' : 'Copy for AI'}
+          </button>
+          <button type="button" className="tool" aria-label="Close details" title="Close (Esc)" onClick={onClose}>
+            Close
+          </button>
+        </div>
         <p className="meta">
           <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>
           <span>
@@ -173,28 +325,28 @@ function Detail({ row }: { row: Row }) {
           )}
         </p>
         <p className="url" title={req.url}>
-          {req.url}
+          {shortUrl(row)}
         </p>
       </div>
       {call ? (
         <>
           <h3>Input</h3>
-          {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" />}
+          {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" reveal={reveal} />}
           <h3>{call.error ? 'Error' : 'Output'}</h3>
           {call.error ? (
-            <Value value={call.error} label="Error" />
+            <Value value={call.error} label="Error" reveal={reveal} />
           ) : call.output === undefined ? (
             <p className="muted">No output</p>
           ) : (
-            <Value value={call.output} label="Output" />
+            <Value value={call.output} label="Output" reveal={reveal} />
           )}
         </>
       ) : (
         <>
           <h3>Request body</h3>
-          <Body text={req.requestBody} label="Request body" />
+          <Body text={req.requestBody} label="Request body" reveal={reveal} />
           <h3>Response body</h3>
-          <Body text={req.responseBody} label="Response body" />
+          <Body text={req.responseBody} label="Response body" reveal={reveal} />
         </>
       )}
     </>

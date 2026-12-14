@@ -59,7 +59,7 @@ type TreeViewProps = Omit<
 } & (SingleSelection | MultipleSelection)
 
 const TYPEAHEAD_RESET_MS = 500
-const ROW_HEIGHT_PX = 32
+const ROW_HEIGHT_PX = 20
 const OVERSCAN_ROWS = 8
 
 function textOf(node: TreeNode) {
@@ -265,7 +265,7 @@ function TreeView({
     const searchStart = state.query.length > 1 ? fromIndex : fromIndex + 1
     for (let offset = 0; offset < rows.length; offset++) {
       const index = (searchStart + offset) % rows.length
-      const row = rows[index]
+      const row = rows[index]!
       if (!row.status && textOf(row.node).startsWith(state.query)) {
         focusRow(index)
         return
@@ -321,7 +321,7 @@ function TreeView({
   }
 
   function positionOf(index: number, depth: number): React.CSSProperties {
-    const indent = { paddingLeft: `calc(${depth} * 1rem + 0.5rem)` }
+    const indent = { paddingLeft: `calc(${depth} * 0.875rem + 0.25rem)` }
     if (!virtual) return indent
     return {
       ...indent,
@@ -344,7 +344,7 @@ function TreeView({
         if (virtual) syncViewport()
       }}
       className={cn(
-        "flex flex-col gap-px text-sm",
+        "flex flex-col font-mono text-[11px]",
         virtual && "relative overflow-y-auto [overflow-anchor:none]",
         className
       )}
@@ -358,7 +358,7 @@ function TreeView({
         />
       )}
       {rendered.map((index) => {
-        const row = rows[index]
+        const row = rows[index]!
 
         if (row.status) {
           return (
@@ -431,12 +431,12 @@ function TreeView({
             onClick={() => activate(row, "click")}
             style={positionOf(index, row.depth)}
             className={cn(
-              "flex h-8 cursor-default items-center gap-1.5 rounded-md pr-2 outline-none select-none",
-              "hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "flex h-5 cursor-default items-center gap-1 rounded-sm pr-2 outline-none select-none",
+              "hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
               virtual && "focus-visible:ring-inset",
               "aria-selected:bg-accent aria-selected:font-medium aria-selected:text-accent-foreground",
               "aria-disabled:pointer-events-none aria-disabled:opacity-50",
-              "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+              "[&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
             )}
           >
             {row.isBranch ? (
@@ -447,7 +447,7 @@ function TreeView({
                 )}
               />
             ) : (
-              <span className="size-4 shrink-0" />
+              <span className="size-3 shrink-0" />
             )}
             {multiple && (
               <span

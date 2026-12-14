@@ -24,9 +24,9 @@ import { TreeView, type TreeNode } from "@/components/ui/tree-view"
 type CopyTarget = "value" | "path"
 
 const TYPE_CLASSES: Record<string, string> = {
-  string: "text-[color-mix(in_oklab,var(--chart-2)_65%,var(--foreground))]",
-  number: "text-[color-mix(in_oklab,var(--chart-1)_65%,var(--foreground))]",
-  boolean: "text-[color-mix(in_oklab,var(--chart-3)_65%,var(--foreground))]",
+  string: "text-chart-2",
+  number: "text-chart-1",
+  boolean: "text-chart-3",
   object: "text-muted-foreground italic",
 }
 
@@ -180,9 +180,11 @@ function JsonViewer({
   onPathFilterChange,
   className,
   "aria-label": ariaLabel = "JSON",
+  searchable = true,
   ...props
 }: Omit<React.ComponentProps<"div">, "onCopy"> & {
   data: unknown
+  searchable?: boolean
   defaultExpandDepth?: number
   onCopy?: (path: string, value: unknown, target: CopyTarget) => void
   virtual?: boolean
@@ -304,14 +306,14 @@ function JsonViewer({
     return (
       <span
         data-json-id={entry.id}
-        className="inline-flex min-w-0 items-center gap-1.5 font-mono text-xs"
+        className="inline-flex min-w-0 items-center gap-1"
       >
         {entry.key !== null && (
           <span
             className={
               typeof entry.key === "number"
                 ? "text-muted-foreground"
-                : "text-foreground"
+                : "text-chart-5"
             }
           >
             <Highlight
@@ -341,7 +343,7 @@ function JsonViewer({
                 event.stopPropagation()
                 copyEntry(entry, target)
               }}
-              className="inline-flex size-6 items-center justify-center rounded-sm hover:bg-background"
+              className="inline-flex size-4 items-center justify-center rounded-sm hover:bg-background"
             >
               {copied === `${target}:${entry.id}` ? (
                 <CheckIcon />
@@ -389,9 +391,10 @@ function JsonViewer({
   return (
     <div
       data-slot="json-viewer"
-      className={cn("flex flex-col gap-2 rounded-lg border p-2", className)}
+      className={cn("flex flex-col gap-1.5 rounded-md bg-muted p-1.5", className)}
       {...props}
     >
+      {searchable && (
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <Input
@@ -400,7 +403,7 @@ function JsonViewer({
             placeholder="Search keys and values"
             value={query}
             onChange={(event) => search(event.target.value)}
-            className="h-control-sm py-0"
+            className="font-sans"
           />
           <button
             type="button"
@@ -408,12 +411,12 @@ function JsonViewer({
             aria-pressed={showPathFilterInput}
             onClick={() => setShowPathFilterInput((prev) => !prev)}
             className={cn(
-              "inline-flex size-control-sm shrink-0 items-center justify-center rounded-control border text-xs font-medium transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "inline-flex size-[22px] shrink-0 items-center justify-center rounded-sm border text-xs font-medium transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring",
               (showPathFilterInput || activePathFilter) &&
                 "border-primary bg-accent text-primary"
             )}
           >
-            <RouteIcon className="size-3.5" />
+            <RouteIcon className="size-3" />
           </button>
           <span
             role="status"
@@ -431,7 +434,7 @@ function JsonViewer({
               placeholder="Filter path pattern, e.g. users[*].email"
               value={pathFilterState}
               onChange={(e) => setPathFilterState(e.target.value)}
-              className="h-control-sm py-0 font-mono text-xs"
+              className="font-mono"
             />
             {activePathFilter && (
               <button
@@ -446,6 +449,7 @@ function JsonViewer({
           </div>
         )}
       </div>
+      )}
       <TreeView
         aria-label={ariaLabel}
         items={toNodes(rootEntries(filteredData))}
