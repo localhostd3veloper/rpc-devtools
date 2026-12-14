@@ -10,6 +10,8 @@
   --blue-soft: #e1ebfd;
   --teal: #00796b;
   --teal-soft: #dcf1ee;
+  --violet: #7b3fc4;
+  --violet-soft: #efe5fb;
   --bad: #b3261e;
   --bad-row: #fcecec;
   --j-key: #881391;
@@ -33,6 +35,8 @@
   --blue-soft: #1d3149;
   --teal: #5cc8b8;
   --teal-soft: #173a36;
+  --violet: #c39bf5;
+  --violet-soft: #33254a;
   --bad: #f2b8b5;
   --bad-row: #3a2222;
   --j-key: #c792ea;
@@ -297,6 +301,11 @@ tr.failed .muted {
 .badge.grpc-web {
   color: var(--teal);
   background: var(--teal-soft);
+}
+
+.badge.connect {
+  color: var(--violet);
+  background: var(--violet-soft);
 }
 
 .empty {

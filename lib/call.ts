@@ -1,6 +1,7 @@
 export type RawRequest = {
   method: string;
   url: string;
+  status?: number;
   requestHeaders?: Record<string, string>;
   requestBody?: string;
   responseHeaders?: Record<string, string>;
@@ -9,9 +10,9 @@ export type RawRequest = {
 };
 
 export type Call = {
-  protocol: 'trpc' | 'grpc-web';
+  protocol: 'trpc' | 'grpc-web' | 'connect';
   procedure: string;
   input?: unknown;
   output?: unknown;
-  error?: { code: string; message: string };
+  error?: { code: string; message: string; details?: unknown[] };
 };

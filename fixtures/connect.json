@@ -1,0 +1,126 @@
+{
+  "unary-json": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 200,
+    "requestHeaders": {
+      "connect-protocol-version": "1",
+      "content-type": "application/json"
+    },
+    "requestBody": "{\"id\":7}",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-length": "181",
+      "content-type": "application/json",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5"
+    },
+    "responseBody": "{\"id\":7,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}"
+  },
+  "unary-binary": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 200,
+    "requestHeaders": {
+      "connect-protocol-version": "1",
+      "content-type": "application/proto"
+    },
+    "requestBody": "\b\u0007",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-length": "81",
+      "content-type": "application/proto",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5"
+    },
+    "responseBody": "CAcSDEFkYSBMb3ZlbGFjZRoPYWRhQGV4YW1wbGUuY29tIgVhZG1pbiIEbWF0aCoDAwEEMgwKBkxvbmRvbhICVzE5AAAAAAAAKUBAAUoD/9j/",
+    "responseEncoding": "base64"
+  },
+  "unary-error": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 404,
+    "requestHeaders": {
+      "connect-protocol-version": "1",
+      "content-type": "application/json"
+    },
+    "requestBody": "{}",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-length": "118",
+      "content-type": "application/json",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5"
+    },
+    "responseBody": "{\"code\":\"not_found\",\"message\":\"no user with id 0\",\"details\":[{\"type\":\"demo.v1.GetUserRequest\",\"debug\":{},\"value\":\"\"}]}"
+  },
+  "unary-get": {
+    "method": "GET",
+    "url": "http://localhost:3000/demo.v1.UserService/GetUser?connect=v1&encoding=json&message=%7B%22id%22%3A7%7D",
+    "status": 200,
+    "requestHeaders": {},
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-length": "181",
+      "content-type": "application/json",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5"
+    },
+    "responseBody": "{\"id\":7,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}"
+  },
+  "stream-json": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/ListUsers",
+    "status": 200,
+    "requestHeaders": {
+      "connect-protocol-version": "1",
+      "content-type": "application/connect+json"
+    },
+    "requestBody": "\u0000\u0000\u0000\u0000\u000b{\"limit\":2}",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-type": "application/connect+json",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5",
+      "transfer-encoding": "chunked"
+    },
+    "responseBody": "\u0000\u0000\u0000\u0000�{\"id\":1,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}\u0000\u0000\u0000\u0000�{\"id\":2,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}\u0002\u0000\u0000\u0000\u0002{}"
+  },
+  "stream-binary": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/ListUsers",
+    "status": 200,
+    "requestHeaders": {
+      "connect-protocol-version": "1",
+      "content-type": "application/connect+proto"
+    },
+    "requestBody": "\u0000\u0000\u0000\u0000\u0002\b\u0002",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-type": "application/connect+proto",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5",
+      "transfer-encoding": "chunked"
+    },
+    "responseBody": "AAAAAFEIARIMQWRhIExvdmVsYWNlGg9hZGFAZXhhbXBsZS5jb20iBWFkbWluIgRtYXRoKgMDAQQyDAoGTG9uZG9uEgJXMTkAAAAAAAApQEABSgP/2P8AAAAAUQgCEgxBZGEgTG92ZWxhY2UaD2FkYUBleGFtcGxlLmNvbSIFYWRtaW4iBG1hdGgqAwMBBDIMCgZMb25kb24SAlcxOQAAAAAAAClAQAFKA//Y/wIAAAACe30=",
+    "responseEncoding": "base64"
+  },
+  "stream-error": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/ListUsers",
+    "status": 200,
+    "requestHeaders": {
+      "connect-protocol-version": "1",
+      "content-type": "application/connect+json"
+    },
+    "requestBody": "\u0000\u0000\u0000\u0000\u000b{\"limit\":3}",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-type": "application/connect+json",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5",
+      "transfer-encoding": "chunked"
+    },
+    "responseBody": "\u0000\u0000\u0000\u0000�{\"id\":1,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}\u0000\u0000\u0000\u0000�{\"id\":2,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}\u0000\u0000\u0000\u0000�{\"id\":3,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}\u0002\u0000\u0000\u0000C{\"error\":{\"code\":\"resource_exhausted\",\"message\":\"page limit is 2\"}}"
+  }
+}

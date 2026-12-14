@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeGrpcWeb } from './grpc-web.ts';
 import type { Call } from './call.ts';
+import { adaJson, frameHex } from '../fixtures/users.ts';
 import fixtures from '../fixtures/grpc-web.json' with { type: 'json' };
 import textFixtures from '../fixtures/grpc-web-text.json' with { type: 'json' };
 
-const call = (fields: Partial<Call>): Call => ({
+const call = (fields: Partial<Call>, procedure = 'demo.v1.UserService/GetUser'): Call => ({
   protocol: 'grpc-web',
-  procedure: 'demo.v1.UserService/GetUser',
+  procedure,
   input: undefined,
   output: undefined,
   error: undefined,
@@ -15,7 +16,8 @@ const call = (fields: Partial<Call>): Call => ({
 });
 
 test('binary unary call shows service, method and message bytes', () => {
-  assert.deepEqual(decodeGrpcWeb(fixtures['unary-binary']), [call({ input: '08 07', output: '08 07 12 03 41 64 61' })]);
+  const [output] = frameHex(fixtures['unary-binary'].responseBody);
+  assert.deepEqual(decodeGrpcWeb(fixtures['unary-binary']), [call({ input: '08 07', output })]);
 });
 
 test('trailers-only error reads status and percent-encoded message; an empty message is all defaults', () => {
@@ -24,12 +26,20 @@ test('trailers-only error reads status and percent-encoded message; an empty mes
   ]);
 });
 
-test('json mode parses messages even when the trailer flag was mangled by text decoding', () => {
-  assert.deepEqual(decodeGrpcWeb(fixtures['unary-json']), [call({ input: { id: 7 }, output: { id: 7, name: 'Ada' } })]);
+test('json mode survives the text decoding that mangles flag and length bytes', () => {
+  assert.deepEqual(decodeGrpcWeb(fixtures['unary-json']), [call({ input: { id: 7 }, output: adaJson(7) })]);
+});
+
+test('server stream shows every message', () => {
+  const [first, second] = frameHex(fixtures['stream-binary'].responseBody);
+  assert.deepEqual(decodeGrpcWeb(fixtures['stream-binary']), [
+    call({ input: '08 02', output: [first, second] }, 'demo.v1.UserService/ListUsers'),
+  ]);
 });
 
 test('grpc-web-text decodes concatenated base64 chunks', () => {
-  assert.deepEqual(decodeGrpcWeb(textFixtures['unary-text']), [call({ input: '08 07', output: '08 07 12 03 41 64 61' })]);
+  const [output] = frameHex(fixtures['unary-binary'].responseBody);
+  assert.deepEqual(decodeGrpcWeb(textFixtures['unary-text']), [call({ input: '08 07', output })]);
 });
 
 test('status from response headers and non-grpc requests', () => {

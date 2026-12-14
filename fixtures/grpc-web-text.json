@@ -2,6 +2,7 @@
   "unary-text": {
     "method": "POST",
     "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 200,
     "requestHeaders": {
       "content-type": "application/grpc-web-text",
       "x-grpc-web": "1",
@@ -11,10 +12,10 @@
     "responseHeaders": {
       "connection": "keep-alive",
       "content-type": "application/grpc-web-text+proto",
-      "date": "Mon, 14 Dec 2026 20:40:00 GMT",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
       "keep-alive": "timeout=5",
       "transfer-encoding": "chunked"
     },
-    "responseBody": "AAAAAAcIBxIDQWRhgAAAABBncnBjLXN0YXR1czogMA0K"
+    "responseBody": "AAAAAFEIBxIMQWRhIExvdmVsYWNlGg9hZGFAZXhhbXBsZS5jb20iBWFkbWluIgRtYXRoKgMDAQQyDAoGTG9uZG9uEgJXMTkAAAAAAAApQEABSgP/2P+AAAAAEGdycGMtc3RhdHVzOiAwDQo="
   }
 }

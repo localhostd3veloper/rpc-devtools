@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
 import { redact, redactText, redactUrl } from '@/lib/redact';
+import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
 import { decodeTrpc } from '@/lib/trpc';
 import { copyText } from './copy';
@@ -45,6 +46,7 @@ function useMedia(query: string) {
 const PROTOCOL: Record<Call['protocol'], { label: string; unit: string }> = {
   trpc: { label: 'tRPC', unit: 'procedure' },
   'grpc-web': { label: 'gRPC-web', unit: 'method' },
+  connect: { label: 'Connect', unit: 'method' },
 };
 
 const headerMap = (headers: { name: string; value: string }[] | undefined) =>
@@ -92,6 +94,7 @@ export default function App() {
         const req: RawRequest = {
           method: har.request.method,
           url: har.request.url,
+          status: har.response.status,
           requestHeaders: headerMap(har.request.headers),
           requestBody: har.request.postData?.text,
           responseHeaders: headerMap(har.response.headers),
@@ -99,7 +102,7 @@ export default function App() {
           responseEncoding: encoding || undefined,
         };
         const base = { req, httpStatus: har.response.status, time: har.time };
-        const calls = decodeGrpcWeb(req) ?? decodeTrpc(req);
+        const calls = decodeGrpcWeb(req) ?? decodeConnect(req) ?? decodeTrpc(req);
         const added: Row[] = calls
           ? calls.map((call, index) => ({
               ...base,
@@ -271,7 +274,7 @@ export default function App() {
               <p>
                 {rows.length
                   ? 'Nothing matches the current filter.'
-                  : 'tRPC and gRPC-web calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened.'}
+                  : 'tRPC, gRPC-web and Connect calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened.'}
               </p>
             </div>
           )}

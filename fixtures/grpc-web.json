@@ -2,6 +2,7 @@
   "unary-binary": {
     "method": "POST",
     "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 200,
     "requestHeaders": {
       "content-type": "application/grpc-web+proto",
       "x-grpc-web": "1",
@@ -11,16 +12,17 @@
     "responseHeaders": {
       "connection": "keep-alive",
       "content-type": "application/grpc-web+proto",
-      "date": "Mon, 14 Dec 2026 20:40:00 GMT",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
       "keep-alive": "timeout=5",
       "transfer-encoding": "chunked"
     },
-    "responseBody": "AAAAAAcIBxIDQWRhgAAAABBncnBjLXN0YXR1czogMA0K",
+    "responseBody": "AAAAAFEIBxIMQWRhIExvdmVsYWNlGg9hZGFAZXhhbXBsZS5jb20iBWFkbWluIgRtYXRoKgMDAQQyDAoGTG9uZG9uEgJXMTkAAAAAAAApQEABSgP/2P+AAAAAEGdycGMtc3RhdHVzOiAwDQo=",
     "responseEncoding": "base64"
   },
   "unary-error": {
     "method": "POST",
     "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 200,
     "requestHeaders": {
       "content-type": "application/grpc-web+proto",
       "x-grpc-web": "1",
@@ -30,16 +32,17 @@
     "responseHeaders": {
       "connection": "keep-alive",
       "content-type": "application/grpc-web+proto",
-      "date": "Mon, 14 Dec 2026 20:40:00 GMT",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
       "keep-alive": "timeout=5",
       "transfer-encoding": "chunked"
     },
-    "responseBody": "gAAAADlncnBjLW1lc3NhZ2U6IG5vJTIwdXNlciUyMHdpdGglMjBpZCUyMDANCmdycGMtc3RhdHVzOiA1DQo=",
+    "responseBody": "gAAAAK5ncnBjLW1lc3NhZ2U6IG5vJTIwdXNlciUyMHdpdGglMjBpZCUyMDANCmdycGMtc3RhdHVzOiA1DQpncnBjLXN0YXR1cy1kZXRhaWxzLWJpbjogQ0FVU0VXNXZJSFZ6WlhJZ2QybDBhQ0JwWkNBd0dpd0tLblI1Y0dVdVoyOXZaMnhsWVhCcGN5NWpiMjB2WkdWdGJ5NTJNUzVIWlhSVmMyVnlVbVZ4ZFdWemRBDQo=",
     "responseEncoding": "base64"
   },
   "unary-json": {
     "method": "POST",
     "url": "http://localhost:3000/demo.v1.UserService/GetUser",
+    "status": 200,
     "requestHeaders": {
       "content-type": "application/grpc-web+json",
       "x-grpc-web": "1",
@@ -49,10 +52,30 @@
     "responseHeaders": {
       "connection": "keep-alive",
       "content-type": "application/grpc-web+json",
-      "date": "Mon, 14 Dec 2026 20:40:00 GMT",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
       "keep-alive": "timeout=5",
       "transfer-encoding": "chunked"
     },
-    "responseBody": "\u0000\u0000\u0000\u0000\u0015{\"id\":7,\"name\":\"Ada\"}�\u0000\u0000\u0000\u0010grpc-status: 0\r\n"
+    "responseBody": "\u0000\u0000\u0000\u0000�{\"id\":7,\"name\":\"Ada Lovelace\",\"email\":\"ada@example.com\",\"tags\":[\"admin\",\"math\"],\"scores\":[3,1,4],\"address\":{\"city\":\"London\",\"zip\":\"W1\"},\"balance\":12.5,\"active\":true,\"avatar\":\"/9j/\"}�\u0000\u0000\u0000\u0010grpc-status: 0\r\n"
+  },
+  "stream-binary": {
+    "method": "POST",
+    "url": "http://localhost:3000/demo.v1.UserService/ListUsers",
+    "status": 200,
+    "requestHeaders": {
+      "content-type": "application/grpc-web+proto",
+      "x-grpc-web": "1",
+      "x-user-agent": "connect-es/2.4.1"
+    },
+    "requestBody": "\u0000\u0000\u0000\u0000\u0002\b\u0002",
+    "responseHeaders": {
+      "connection": "keep-alive",
+      "content-type": "application/grpc-web+proto",
+      "date": "Mon, 14 Dec 2026 20:46:42 GMT",
+      "keep-alive": "timeout=5",
+      "transfer-encoding": "chunked"
+    },
+    "responseBody": "AAAAAFEIARIMQWRhIExvdmVsYWNlGg9hZGFAZXhhbXBsZS5jb20iBWFkbWluIgRtYXRoKgMDAQQyDAoGTG9uZG9uEgJXMTkAAAAAAAApQEABSgP/2P8AAAAAUQgCEgxBZGEgTG92ZWxhY2UaD2FkYUBleGFtcGxlLmNvbSIFYWRtaW4iBG1hdGgqAwMBBDIMCgZMb25kb24SAlcxOQAAAAAAAClAQAFKA//Y/4AAAAAQZ3JwYy1zdGF0dXM6IDANCg==",
+    "responseEncoding": "base64"
   }
 }

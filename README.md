@@ -1,11 +1,11 @@
 # RPC Devtools
 
-A browser extension that decodes tRPC and gRPC-web traffic in a DevTools panel, with no npm package and no change to your code. Connect support is on the way to v1.0.
+A browser extension that decodes tRPC, gRPC-web and Connect traffic in a DevTools panel, with no npm package and no change to your code.
 
 It is not released yet. Right now it:
 
 - splits batched tRPC v11 requests into one row per procedure and shows each call's input, output or error, with superjson values unwrapped
-- shows gRPC-web calls (binary, text and JSON modes) with their service, method, status and message bytes. Protobuf fields are shown as raw bytes until schemaless decoding lands.
+- shows gRPC-web calls (binary, text and JSON modes) and Connect calls (unary JSON, binary and GET, and server streams once they finish) with their service, method, status, error details and messages. Protobuf fields are shown as raw bytes until schemaless decoding lands.
 
 ## Privacy
 
@@ -18,10 +18,10 @@ pnpm install
 pnpm dev               # opens Chrome with the extension loaded
 pnpm test              # decoder tests against recorded fixtures
 pnpm record:trpc       # re-record fixtures from a local tRPC server
-pnpm record:grpc-web   # re-record fixtures from a local Connect server speaking gRPC-web
+pnpm record:proto      # re-record gRPC-web and Connect fixtures from a local Connect server
 ```
 
-Open DevTools on any page that uses tRPC or gRPC-web and pick the RPC tab.
+Open DevTools on any page that uses tRPC, gRPC-web or Connect and pick the RPC tab.
 
 ## License
 

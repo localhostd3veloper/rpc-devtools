@@ -14,7 +14,7 @@
     "compile": "tsc --noEmit",
     "test": "node --test 'lib/**/*.test.ts'",
     "record:trpc": "node scripts/record-trpc.ts",
-    "record:grpc-web": "node scripts/record-grpc-web.ts",
+    "record:proto": "node scripts/record-proto.ts",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
