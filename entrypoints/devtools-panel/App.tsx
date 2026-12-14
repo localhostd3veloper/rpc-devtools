@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
+import { COLUMNS, DEFAULT_WIDTHS, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { toCurl } from '@/lib/curl';
 import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
@@ -20,12 +21,15 @@ type Row = {
 
 const SPLIT_KEY = 'rpc-devtools:split';
 const PRESERVE_KEY = 'rpc-devtools:preserve';
+const WIDTHS_KEY = 'rpc-devtools:columns';
+const HEADERS = ['Name', 'Status', 'Type', 'Batch', 'Time'];
 const DEFAULT_SPLIT = 0.58;
 const STACK_QUERY = '(max-width: 640px)';
 
 let nextId = 0;
 
 const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
+const widthVars = (w: Widths) => Object.fromEntries(COLUMNS.map((c) => [`--w-${c}`, `${w[c]}px`])) as CSSProperties;
 const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
 const statusOf = (row: Row) =>
   row.call?.error?.code ?? (row.call && !row.req.responseDropped ? 'OK' : String(row.httpStatus));
@@ -141,6 +145,9 @@ export default function App() {
   const listRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLElement>(null);
   const dragSplit = useRef(split);
+  const [widths, setWidths] = useState(() => readWidths(localStorage.getItem(WIDTHS_KEY)));
+  const tableRef = useRef<HTMLTableElement>(null);
+  const dragColumn = useRef<{ border: number; x: number; next: Widths }>(undefined);
   const preserveRef = useRef(preserve);
   preserveRef.current = preserve;
 
@@ -232,6 +239,35 @@ export default function App() {
     bodyRef.current.style.setProperty('--split', String(f));
   };
 
+  const commitWidths = (next: Widths) => {
+    setWidths(next);
+    localStorage.setItem(WIDTHS_KEY, JSON.stringify(next));
+  };
+
+  const onColumnDown = (border: number) => (e: PointerEvent<HTMLSpanElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragColumn.current = { border, x: e.clientX, next: widths };
+  };
+
+  const onColumnMove = (e: PointerEvent<HTMLSpanElement>) => {
+    const drag = dragColumn.current;
+    if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    drag.next = resizeColumns(widths, drag.border, e.clientX - drag.x);
+    for (const [name, value] of Object.entries(widthVars(drag.next))) tableRef.current?.style.setProperty(name, value);
+  };
+
+  const onColumnUp = () => {
+    if (dragColumn.current) commitWidths(dragColumn.current.next);
+    dragColumn.current = undefined;
+  };
+
+  const onColumnKey = (border: number) => (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -8, ArrowRight: 8 }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    commitWidths(resizeColumns(widths, border, step));
+  };
+
   const onDividerKey = (e: KeyboardEvent) => {
     const step = { ArrowLeft: -0.05, ArrowUp: -0.05, ArrowRight: 0.05, ArrowDown: 0.05 }[e.key];
     if (step === undefined) return;
@@ -307,7 +343,7 @@ export default function App() {
       >
         <div className="list" ref={listRef} tabIndex={0} onKeyDown={onListKey} aria-label="Captured calls">
           {visible.length ? (
-            <table>
+            <table ref={tableRef} style={widthVars(widths)}>
               <colgroup>
                 <col />
                 <col className="w-status" />
@@ -317,11 +353,27 @@ export default function App() {
               </colgroup>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Status</th>
-                  <th>Type</th>
-                  <th>Batch</th>
-                  <th className="num">Time</th>
+                  {HEADERS.map((label, i) => (
+                    <th key={label} className={i === HEADERS.length - 1 ? 'num' : undefined}>
+                      {label}
+                      {i < HEADERS.length - 1 && (
+                        <span
+                          className="col-handle"
+                          role="separator"
+                          aria-orientation="vertical"
+                          aria-label={`Resize the ${label} and ${HEADERS[i + 1]} columns`}
+                          title="Drag to resize, double-click to reset"
+                          tabIndex={0}
+                          onPointerDown={onColumnDown(i)}
+                          onPointerMove={onColumnMove}
+                          onPointerUp={onColumnUp}
+                          onPointerCancel={onColumnUp}
+                          onDoubleClick={() => commitWidths(DEFAULT_WIDTHS)}
+                          onKeyDown={onColumnKey(i)}
+                        />
+                      )}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>

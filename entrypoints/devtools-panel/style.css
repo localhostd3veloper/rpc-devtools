@@ -217,16 +217,49 @@ table {
 }
 
 .w-status {
-  width: 172px;
+  width: var(--w-status);
 }
 .w-type {
-  width: 92px;
+  width: var(--w-type);
 }
 .w-batch {
-  width: 64px;
+  width: var(--w-batch);
 }
 .w-time {
-  width: 64px;
+  width: var(--w-time);
+}
+
+.col-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.col-handle::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  right: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.col-handle:hover::after,
+.col-handle:active::after,
+.col-handle:focus-visible::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--blue);
+}
+
+.col-handle:focus-visible {
+  outline: none;
 }
 
 th {
