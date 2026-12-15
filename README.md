@@ -72,7 +72,7 @@ pnpm zip               # Chrome and Edge package
 pnpm zip:firefox       # Firefox package and the sources zip AMO asks for
 ```
 
-All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached.
+All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached. Publishing that draft uploads its Chrome zip to the Chrome Web Store and submits it for review (`scripts/publish-chrome.ts`). The store rejects a version it has already seen, so bump `package.json` before tagging.
 
 ## License
 

@@ -1,0 +1,29 @@
+name: Chrome Web Store
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency: chrome-web-store
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: gh release download "$TAG" --pattern '*-chrome.zip' --dir dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+      - run: node scripts/publish-chrome.ts dist/*-chrome.zip
+        env:
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
