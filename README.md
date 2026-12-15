@@ -3,8 +3,8 @@
 A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't install an npm package or change your app: open DevTools, pick the RPC tab, and each call shows up with its procedure, input, output and error.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/trpc-batch-dark.png">
-  <img alt="tRPC batch split into rows, with the decoded output of team.list" src="docs/screenshots/trpc-batch-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/trpc-batch-dark.png">
+  <img alt="tRPC batch split into rows, with the decoded output of team.list" src="site/public/screenshots/trpc-batch-light.png">
 </picture>
 
 ## What it decodes
@@ -17,8 +17,8 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **Error details:** gRPC-web `grpc-status-details-bin` and Connect error details are decoded. The standard `google.rpc` types such as `BadRequest`, `ErrorInfo` and `RetryInfo` are named even without a schema.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/connect-inferred-dark.png">
-  <img alt="A binary Connect call decoded without a schema" src="docs/screenshots/connect-inferred-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/connect-inferred-dark.png">
+  <img alt="A binary Connect call decoded without a schema" src="site/public/screenshots/connect-inferred-light.png">
 </picture>
 
 ## Working with calls
@@ -34,11 +34,11 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - Drag the divider to resize the list and the details. The panel stacks vertically when DevTools is narrow, and follows the DevTools light or dark theme.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/grpc-web-error-dark.png">
-  <img alt="A gRPC-web NOT_FOUND error with its timing" src="docs/screenshots/grpc-web-error-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/grpc-web-error-dark.png">
+  <img alt="A gRPC-web NOT_FOUND error with its timing" src="site/public/screenshots/grpc-web-error-light.png">
 </picture>
 
-The screenshots show the panel rendering traffic recorded in Chrome from `pnpm demo`. The project page in `docs/` is a single static file and needs no build step.
+The screenshots show the panel rendering traffic recorded in Chrome from `pnpm demo`. The website and docs live in `site/`, a static Fumadocs site. Run `pnpm install` and `pnpm dev` inside it to work on them.
 
 ## Known limits
 

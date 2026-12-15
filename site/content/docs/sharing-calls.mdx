@@ -1,0 +1,22 @@
+---
+title: Copying and sharing calls
+description: Copy a call for an AI chat or an issue, or replay it with cURL.
+---
+
+## Copy formats
+
+Choose **Copy** on a call and pick a format:
+
+| Format | Use it for |
+| ------ | ---------- |
+| AI | A short summary to paste into an AI chat or an issue |
+| JSON | The decoded call |
+| cURL | A command that replays the request. Binary bodies are replayed byte for byte |
+
+## Secrets
+
+Passwords, tokens, cookies, API keys and values shaped like a JWT or Bearer token are masked in the panel and in every copy. Tick **Show secrets** to see them.
+
+<Callout type="warn">
+  Masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
+</Callout>

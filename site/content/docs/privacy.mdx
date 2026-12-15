@@ -1,0 +1,16 @@
+---
+title: Privacy
+description: What the extension can see, and where it goes.
+---
+
+The manifest asks for one thing:
+
+```json
+"devtools_page": "devtools.html"
+```
+
+The extension has no host permissions, no content scripts and no telemetry.
+
+It reads requests only while its DevTools window is open, and nothing leaves your browser.
+
+The Firefox build declares that it collects no data.

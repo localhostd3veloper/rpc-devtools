@@ -1,0 +1,40 @@
+---
+title: Supported protocols
+description: What the panel decodes for tRPC, Connect and gRPC-web.
+---
+
+## tRPC v11
+
+| Supported | Details |
+| --------- | ------- |
+| Links | `httpBatchLink`, `httpLink` and `httpBatchStreamLink` |
+| Calls | Queries and mutations |
+| Inputs | JSON, plus FormData and binary inputs sent through `httpLink` |
+| Errors | Error envelopes |
+| superjson | Dates, Maps, Sets and BigInts shown as values |
+
+A batch becomes one row per procedure, and the details show which slot of the batch it came from. Streamed batches are missing their outputs: see [known limits](/docs/limits).
+
+## Connect
+
+| Supported | Details |
+| --------- | ------- |
+| Unary calls | JSON, binary and GET form |
+| Server streams | Shown once they finish |
+| Errors | Code, message and details |
+
+## gRPC-web
+
+| Supported | Details |
+| --------- | ------- |
+| Modes | Binary, text and JSON |
+| Calls | Unary calls and server streams |
+| Status | Read from the trailers |
+
+A gRPC-web call can fail behind an HTTP 200. The panel reads the status from the trailers and marks the row as an error.
+
+![A gRPC-web call that returned HTTP 200 with NOT_FOUND in its trailers](/screenshots/grpc-web-error-dark.png)
+
+## Error details
+
+The panel decodes gRPC-web `grpc-status-details-bin` and Connect error details. Standard `google.rpc` types such as `BadRequest`, `ErrorInfo` and `RetryInfo` are named without a schema.

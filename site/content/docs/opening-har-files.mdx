@@ -1,0 +1,16 @@
+---
+title: Opening HAR files
+description: Decode the calls in a HAR export without reproducing them.
+---
+
+A HAR file from a bug report holds the requests the reporter's browser made. The panel decodes them the same way it decodes live traffic.
+
+## Opening a file
+
+Choose **Open HAR** in the toolbar, or drop a `.har` file on the list of calls.
+
+The file can come from the Network panel of Chrome or any other browser.
+
+## Binary calls
+
+Protobuf calls in the file use any [schema you've added](/docs/adding-schemas). Without one, they decode with inferred types.

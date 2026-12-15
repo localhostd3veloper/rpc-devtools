@@ -1,0 +1,17 @@
+{
+  "title": "Docs",
+  "pages": [
+    "index",
+    "quick-start",
+    "---Guides---",
+    "adding-schemas",
+    "opening-har-files",
+    "comparing-calls",
+    "sharing-calls",
+    "---Reference---",
+    "protocols",
+    "panel",
+    "limits",
+    "privacy"
+  ]
+}

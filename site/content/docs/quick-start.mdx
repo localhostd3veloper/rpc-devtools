@@ -1,0 +1,61 @@
+---
+title: Quick start
+description: Install the extension and see your first decoded call.
+---
+
+Store listings are on the way. Until then, install the zip from the [latest release](https://github.com/localhostd3veloper/rpc-devtools/releases/latest).
+
+## Chrome or Edge
+
+<Steps>
+<Step>
+
+Unzip `rpc-devtools-<version>-chrome.zip`.
+
+</Step>
+<Step>
+
+Open `chrome://extensions` and turn on **Developer mode**.
+
+</Step>
+<Step>
+
+Choose **Load unpacked** and pick the unzipped folder.
+
+</Step>
+</Steps>
+
+## Firefox
+
+<Steps>
+<Step>
+
+Open `about:debugging#/runtime/this-firefox`.
+
+</Step>
+<Step>
+
+Choose **Load Temporary Add-on** and pick `rpc-devtools-<version>-firefox.zip`.
+
+</Step>
+</Steps>
+
+Firefox removes temporary add-ons when it restarts, so load it again after a restart.
+
+## Seeing your first call
+
+Open DevTools on your app and pick the **RPC** tab. Calls show up as they finish.
+
+<Callout>
+  The panel only sees requests made while DevTools is open. Reload the page to capture the calls it made on load.
+</Callout>
+
+## Building from source
+
+```bash
+pnpm install
+pnpm zip
+pnpm zip:firefox
+```
+
+The Chrome and Firefox packages land in `.output/`.

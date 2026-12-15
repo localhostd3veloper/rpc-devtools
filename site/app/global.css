@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+:root,
+.dark {
+  --color-fd-background: #0e0f11;
+  --color-fd-foreground: #ece9e2;
+  --color-fd-muted: #1b1c1f;
+  --color-fd-muted-foreground: #a19e97;
+  --color-fd-popover: #1b1c1f;
+  --color-fd-popover-foreground: #ece9e2;
+  --color-fd-card: #151619;
+  --color-fd-card-foreground: #ece9e2;
+  --color-fd-border: #2a2b2f;
+  --color-fd-primary: #fc8c45;
+  --color-fd-primary-foreground: #0e0f11;
+  --color-fd-secondary: #1b1c1f;
+  --color-fd-secondary-foreground: #ece9e2;
+  --color-fd-accent: #2a2b2f;
+  --color-fd-accent-foreground: #ece9e2;
+  --color-fd-ring: #fc8c45;
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: #1b1c1f;
+  --color-fd-secondary: #1b1c1f;
+  --color-fd-muted-foreground: #a19e97;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+::selection {
+  background: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+}

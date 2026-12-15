@@ -1,0 +1,28 @@
+---
+title: Known limits
+description: What the panel can't show yet, and what to do instead.
+---
+
+## Outputs of streamed tRPC batches
+
+`httpBatchStreamLink` cancels its request once the last result arrives, and Chrome drops the body of a cancelled request. The panel still lists each procedure with its input.
+
+To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for v2.0, will remove this limit.
+
+## Streams appear when they finish
+
+DevTools hands a request to extensions only once it completes, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
+
+## Schemas come from files
+
+gRPC server reflection can't run over gRPC-web, so the panel can't fetch a schema itself. [Add your schema](/docs/adding-schemas) instead.
+
+Proto2 groups and editions-only features are read on a best-effort basis.
+
+## Lost bodies
+
+If the page navigates while a request is in flight, Chrome may drop its body, and the panel says so. Turn on **Preserve log** in the Network tab to keep them.
+
+## Browsers
+
+Tested in Chrome. The same package runs in Edge, and a Firefox build is produced, but neither has been tested by hand yet.

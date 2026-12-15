@@ -1,0 +1,33 @@
+---
+title: Adding protobuf schemas
+description: Show field names, enums and timestamps for binary gRPC-web and Connect calls.
+---
+
+Without a schema, binary messages still decode from the wire format. Field numbers are exact, types are guessed from the bytes, and the call is tagged **inferred**.
+
+![A binary Connect call decoded without a schema, tagged inferred](/screenshots/connect-inferred-dark.png)
+
+## Adding a schema
+
+Open **Schemas** in the toolbar and add one of these:
+
+- your `.proto` files, every file a service imports in one go,
+- one descriptor set.
+
+Calls to those services then show field names, enum names and timestamps, in the JSON shape Connect's JSON mode uses.
+
+## Building a descriptor set
+
+```bash tab="buf"
+buf build -o schema.binpb
+```
+
+```bash tab="protoc"
+protoc --include_imports --descriptor_set_out=schema.binpb your/service.proto
+```
+
+The well-known `google/protobuf` types are built in, so you don't need to add them.
+
+## Where schemas are kept
+
+Schemas stay in the panel's local storage and never leave the browser. They also apply to calls you [open from a HAR file](/docs/opening-har-files).

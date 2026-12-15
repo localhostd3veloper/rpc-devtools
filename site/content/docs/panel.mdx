@@ -1,0 +1,29 @@
+---
+title: Panel controls
+description: The toolbar and the details of a call.
+---
+
+## Toolbar
+
+| Control | What it does |
+| ------- | ------------ |
+| Filter | Matches procedure names |
+| Protocol and status | Narrow the list to one protocol or status |
+| Schemas | [Adds protobuf schemas](/docs/adding-schemas) |
+| Open HAR | [Decodes a HAR export](/docs/opening-har-files) |
+| Big rows | Adds a second line to each call with its URL, HTTP status, method and server wait |
+| Show secrets | Unmasks [secrets](/docs/sharing-calls#secrets) |
+
+## Call details
+
+| Part | What it shows |
+| ---- | ------------- |
+| Decoded | Input, output and error, decoded |
+| Raw | The query string and bodies exactly as captured |
+| Timing | Queueing, sending, waiting for the server and download |
+| Pin | [Compares](/docs/comparing-calls) this call with the next one you select |
+| Copy | [AI, JSON or cURL](/docs/sharing-calls) |
+
+## Layout
+
+Drag the divider to resize the list and the details. The panel stacks vertically when DevTools is narrow, and follows the DevTools light or dark theme.
