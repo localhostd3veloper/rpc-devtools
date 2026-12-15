@@ -1,4 +1,5 @@
 import { initTRPC, TRPCError } from '@trpc/server';
+import { octetInputParser } from '@trpc/server/http';
 import superjson from 'superjson';
 
 const t = initTRPC.create({ transformer: superjson, isDev: false });
@@ -33,6 +34,17 @@ export const appRouter = t.router({
       .mutation(() => {
         throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Invalid email address or password' });
       }),
+  }),
+  upload: t.router({
+    form: t.procedure
+      .input((v) => {
+        if (!(v instanceof FormData)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Expected FormData' });
+        return v;
+      })
+      .mutation(({ input }) => ({
+        received: Object.fromEntries([...input].map(([key, value]) => [key, typeof value === 'string' ? value : `${value.name}, ${value.size} bytes`])),
+      })),
+    bytes: t.procedure.input(octetInputParser).mutation(async ({ input }) => ({ size: (await new Response(input).arrayBuffer()).byteLength })),
   }),
   post: t.router({
     add: t.procedure

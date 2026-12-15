@@ -96,3 +96,18 @@ test('a call whose response body Chrome dropped keeps its procedure and input', 
   assert.equal(decodeTrpc({ ...req, responseDropped: false }), null);
   assert.equal(decodeTrpc({ ...req, url: 'https://x.dev/api/other?batch=1' }), null);
 });
+
+test('FormData and binary inputs from httpLink', () => {
+  assert.deepEqual(decodeTrpc(superjsonFixtures['upload-form-data']), [
+    call('upload.form', {
+      input: { title: 'Quarterly report', file: { file: 'report.csv', type: 'text/csv', size: 17 } },
+      output: { received: { title: 'Quarterly report', file: 'report.csv, 17 bytes' } },
+    }),
+  ]);
+  assert.deepEqual(decodeTrpc(superjsonFixtures['upload-octet-stream']), [
+    call('upload.bytes', {
+      input: { type: 'application/octet-stream', size: 10, bytes: '89 50 4e 47 0d 0a 1a 0a 00 ff' },
+      output: { size: 10 },
+    }),
+  ]);
+});
