@@ -143,7 +143,7 @@ export default function HomePage() {
           <h3>Firefox</h3>
           <ol>
             <li>
-              Download <code>rpc-devtools-1.0.0-firefox.zip</code> from the latest release.
+              Download <code>{'rpc-devtools-<version>-firefox.zip'}</code> from the latest release.
             </li>
             <li>
               Open <code>about:debugging#/runtime/this-firefox</code>.
