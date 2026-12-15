@@ -622,3 +622,141 @@ tbody tr.batch-start td {
   border-left: 2px solid var(--j-lit);
   border-radius: 2px;
 }
+
+button.tag {
+  font-family: inherit;
+  line-height: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+button.tag:hover {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+
+.tool-count {
+  margin-left: 5px;
+  padding: 0 5px;
+  font-size: 10px;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schemas {
+  margin: auto;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 14px 16px 16px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.schemas::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.schemas-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.schemas h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.schemas p {
+  margin: 8px 0 12px;
+  line-height: 1.5;
+}
+
+.schemas code {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 18px 12px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 120ms, background-color 120ms;
+}
+
+.dropzone strong {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.dropzone:hover,
+.dropzone[data-over] {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+}
+
+.dropzone:has(input:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.dropzone input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.schemas-error {
+  padding: 8px 10px;
+  color: var(--bad);
+  background: var(--bad-row);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.schemas-list {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schemas-list li {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 4px 2px;
+  border-top: 1px solid var(--line);
+}
+
+.schemas-name {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.schemas-services {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropzone {
+    transition: none;
+  }
+}

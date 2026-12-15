@@ -1,62 +1,8 @@
-import { create, createFileRegistry } from '@bufbuild/protobuf';
-import {
-  FieldDescriptorProto_Label as Label,
-  FieldDescriptorProto_Type as Type,
-  FileDescriptorProtoSchema,
-  MethodOptions_IdempotencyLevel as Idempotency,
-} from '@bufbuild/protobuf/wkt';
+import { readFileSync } from 'node:fs';
 import { Code, ConnectError, type ConnectRouter } from '@connectrpc/connect';
+import { buildRegistry } from '../lib/schema.ts';
 
-const field = (name: string, number: number, type: Type, extra: { repeated?: boolean; typeName?: string } = {}) => ({
-  name,
-  number,
-  type,
-  jsonName: name,
-  label: extra.repeated ? Label.REPEATED : Label.OPTIONAL,
-  typeName: extra.typeName,
-});
-
-export const registry = createFileRegistry(
-  create(FileDescriptorProtoSchema, {
-    name: 'demo.proto',
-    package: 'demo.v1',
-    syntax: 'proto3',
-    messageType: [
-      { name: 'GetUserRequest', field: [field('id', 1, Type.INT32)] },
-      { name: 'ListUsersRequest', field: [field('limit', 1, Type.INT32)] },
-      { name: 'Address', field: [field('city', 1, Type.STRING), field('zip', 2, Type.STRING)] },
-      {
-        name: 'User',
-        field: [
-          field('id', 1, Type.INT32),
-          field('name', 2, Type.STRING),
-          field('email', 3, Type.STRING),
-          field('tags', 4, Type.STRING, { repeated: true }),
-          field('scores', 5, Type.INT32, { repeated: true }),
-          field('address', 6, Type.MESSAGE, { typeName: '.demo.v1.Address' }),
-          field('balance', 7, Type.DOUBLE),
-          field('active', 8, Type.BOOL),
-          field('avatar', 9, Type.BYTES),
-        ],
-      },
-    ],
-    service: [
-      {
-        name: 'UserService',
-        method: [
-          {
-            name: 'GetUser',
-            inputType: '.demo.v1.GetUserRequest',
-            outputType: '.demo.v1.User',
-            options: { idempotencyLevel: Idempotency.NO_SIDE_EFFECTS },
-          },
-          { name: 'ListUsers', inputType: '.demo.v1.ListUsersRequest', outputType: '.demo.v1.User', serverStreaming: true },
-        ],
-      },
-    ],
-  }),
-  () => undefined,
-);
+const { registry } = buildRegistry([{ name: 'demo.proto', text: readFileSync(new URL('demo.proto', import.meta.url), 'utf8') }]);
 
 export const UserService = registry.getService('demo.v1.UserService')!;
 

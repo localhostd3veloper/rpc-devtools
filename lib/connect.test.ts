@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { buildRegistry } from './schema.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeConnect } from './connect.ts';
@@ -57,4 +59,12 @@ test('a stream that ends in an error keeps its messages', () => {
 test('plain json posts are not Connect', () => {
   const trpcLike = { method: 'POST', url: 'https://x.dev/api/trpc/a.b', requestHeaders: { 'content-type': 'application/json' }, responseBody: '{}' };
   assert.equal(decodeConnect(trpcLike), null);
+});
+
+test('with a schema, binary calls decode to the same JSON as JSON mode', () => {
+  const { registry } = buildRegistry([{ name: 'demo.proto', text: readFileSync(new URL('../demo/demo.proto', import.meta.url), 'utf8') }]);
+  assert.deepEqual(decodeConnect(fixtures['unary-binary'], registry), [call({ input: { id: 7 }, output: adaJson(7) })]);
+  assert.deepEqual(decodeConnect(fixtures['stream-binary'], registry), [
+    call({ input: { limit: 2 }, output: [adaJson(1), adaJson(2)] }, 'demo.v1.UserService/ListUsers'),
+  ]);
 });

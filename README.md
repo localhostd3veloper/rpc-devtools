@@ -13,6 +13,8 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **Connect:** unary calls in JSON, binary and GET form, and server streams once they finish. Errors show their code, message and details.
 - **gRPC-web:** binary, text and JSON modes, unary calls and server streams. The status and message come from the trailers.
 - **Protobuf without a schema:** binary messages are decoded straight from the wire format. Field numbers are real. Types are guessed (string, nested message, packed numbers, bytes and so on), and the panel labels those calls "inferred".
+- **Protobuf with a schema:** open **Schemas** and add your `.proto` files, or one descriptor set from `buf build -o schema.binpb` (or `protoc --include_imports --descriptor_set_out`). Calls to those services then show field names, enum names and timestamps, in the same JSON shape Connect's JSON mode uses. Add every file a service imports in one go; the well-known `google/protobuf` types are built in. Schemas are kept in the panel's local storage and never leave the browser. `demo/demo.proto` is the schema for the demo's Connect service.
+- **Error details:** gRPC-web `grpc-status-details-bin` and Connect error details are decoded. The standard `google.rpc` types such as `BadRequest`, `ErrorInfo` and `RetryInfo` are named even without a schema.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/connect-inferred-dark.png">
@@ -39,7 +41,7 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 
 - **`httpBatchStreamLink` outputs are missing.** The link cancels its request as soon as the last result arrives, and Chrome discards the body of a cancelled request; the Network tab shows these requests as "(canceled)". The panel still lists each procedure with its input and explains the gap. To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for v2.0, will remove this limit.
 - **Streams appear only after they finish.** DevTools hands a request to extensions only once it is complete, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
-- **No `.proto` schemas yet.** Protobuf fields are inferred and have no names until schema support lands in v1.1.
+- **Schemas come from files.** gRPC server reflection can't run over gRPC-web, so the panel can't fetch a schema by itself. Proto2 groups and editions-only features are read on a best-effort basis.
 - **Lost bodies.** If the page navigates while a request is in flight, Chrome may not keep its body. The panel says so instead of showing an empty view. Turning on Preserve log in the Network tab helps.
 - **Browsers.** Tested in Chrome. The same package runs in Edge, and a Firefox build is produced, but neither has been tested by hand yet.
 

@@ -1,4 +1,6 @@
+import type { DescMessage, Registry } from '@bufbuild/protobuf';
 import { inferMessage } from './protobuf.ts';
+import { typedMessage } from './schema.ts';
 
 export type Envelope = { flag: number; payload: Uint8Array };
 
@@ -83,11 +85,25 @@ export function envelopesOf(body: string | undefined, { isBase64, json }: { isBa
   return parseEnvelopes(latin1(body)) ?? parseEnvelopes(utf8(body)) ?? (json ? parseJsonEnvelopes(body) : null);
 }
 
-export function showMessage(bytes: Uint8Array, json: boolean): unknown {
-  if (json) return parseJson(text(bytes)) ?? hex(bytes);
-  if (bytes.length === 0) return {};
-  return inferMessage(bytes) ?? hex(bytes);
+export function messageReader(json: boolean, registry?: Registry) {
+  let inferred = false;
+  return {
+    read(bytes: Uint8Array, desc?: DescMessage): unknown {
+      if (json) return parseJson(text(bytes)) ?? hex(bytes);
+      const typed = desc && registry ? typedMessage(registry, desc, bytes) : undefined;
+      if (typed !== undefined) return typed;
+      inferred = true;
+      if (bytes.length === 0) return {};
+      return inferMessage(bytes) ?? hex(bytes);
+    },
+    get inferred() {
+      return inferred;
+    },
+  };
 }
+
+export const readAny = (registry: Registry | undefined, typeName: string, bytes: Uint8Array) =>
+  messageReader(false, registry).read(bytes, registry?.getMessage(typeName.replace(/^.*\//, '')));
 
 export const one = <T>(items: T[]) => (items.length === 0 ? undefined : items.length === 1 ? items[0] : items);
 

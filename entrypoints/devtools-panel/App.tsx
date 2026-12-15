@@ -6,9 +6,12 @@ import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
 import { decodeTrpc } from '@/lib/trpc';
+import { buildRegistry, type SchemaSource, type Schemas as Built } from '@/lib/schema';
+import type { Registry } from '@bufbuild/protobuf';
 import { copyText } from './copy';
 import { saveTheme, savedTheme, type Theme } from './theme';
 import { Body, Value } from './Json';
+import { Schemas } from './Schemas';
 
 type Row = {
   id: number;
@@ -23,6 +26,7 @@ type Row = {
 const SPLIT_KEY = 'rpc-devtools:split';
 const PRESERVE_KEY = 'rpc-devtools:preserve';
 const WIDTHS_KEY = 'rpc-devtools:columns';
+const SCHEMAS_KEY = 'rpc-devtools:schemas';
 const HEADERS = ['Name', 'Status', 'Type', 'Batch', 'Time'];
 const DEFAULT_SPLIT = 0.58;
 const STACK_QUERY = '(max-width: 640px)';
@@ -39,6 +43,20 @@ const shortUrl = (row: Row, reveal = false) => {
   const url = new URL(row.req.url);
   return row.call ? url.origin + url.pathname : reveal ? row.req.url : redactUrl(row.req.url);
 };
+
+function savedSchemas(): { sources: SchemaSource[]; built: Built } {
+  try {
+    const sources = JSON.parse(localStorage.getItem(SCHEMAS_KEY) ?? '[]') as SchemaSource[];
+    return { sources, built: buildRegistry(sources) };
+  } catch {
+    return { sources: [], built: buildRegistry([]) };
+  }
+}
+
+const decodeRpc = (req: RawRequest, registry: Registry) => decodeGrpcWeb(req, registry) ?? decodeConnect(req, registry);
+
+const redecode = (row: Row, registry: Registry): Row =>
+  row.call && row.call.protocol !== 'trpc' ? { ...row, call: decodeRpc(row.req, registry)?.[0] ?? row.call } : row;
 
 function useMedia(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);
@@ -152,6 +170,29 @@ export default function App() {
   const dragColumn = useRef<{ border: number; x: number; next: Widths }>(undefined);
   const preserveRef = useRef(preserve);
   preserveRef.current = preserve;
+  const [schemas, setSchemas] = useState(savedSchemas);
+  const [schemasOpen, setSchemasOpen] = useState(false);
+  const [schemaError, setSchemaError] = useState('');
+  const registryRef = useRef(schemas.built.registry);
+  registryRef.current = schemas.built.registry;
+
+  const updateSchemas = (sources: SchemaSource[]) => {
+    let built: Built;
+    try {
+      built = buildRegistry(sources);
+    } catch (e) {
+      setSchemaError(`That schema didn't load: ${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+    setSchemaError('');
+    setSchemas({ sources, built });
+    setRows((prev) => prev.map((row) => redecode(row, built.registry)));
+    try {
+      localStorage.setItem(SCHEMAS_KEY, JSON.stringify(sources));
+    } catch {
+      setSchemaError('These schemas are too large to save, so they last only until DevTools closes.');
+    }
+  };
 
   useEffect(() => {
     const onFinished = (har: chrome.devtools.network.Request) => {
@@ -168,7 +209,7 @@ export default function App() {
           responseDropped: !content && bodyExpected(har),
         };
         const base = { req, httpStatus: har.response.status, time: har.time, timings: har.timings as Timings | undefined };
-        const calls = decodeGrpcWeb(req) ?? decodeConnect(req) ?? decodeTrpc(req);
+        const calls = decodeRpc(req, registryRef.current) ?? decodeTrpc(req);
         const added: Row[] = calls
           ? calls.map((call, index) => ({
               ...base,
@@ -222,7 +263,7 @@ export default function App() {
   };
 
   const onPanelKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && selectedId !== undefined) setSelectedId(undefined);
+    if (e.key === 'Escape' && selectedId !== undefined && !schemasOpen) setSelectedId(undefined);
   };
 
   const commitSplit = (f: number) => {
@@ -290,6 +331,9 @@ export default function App() {
           disabled={!rows.length}
         >
           Clear
+        </button>
+        <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
+          Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
         </button>
         <span className="sep" />
         <input
@@ -443,11 +487,31 @@ export default function App() {
               onKeyDown={onDividerKey}
             />
             <section className="detail" aria-label="Call details">
-              <Detail key={selected.id} row={selected} reveal={reveal} raw={raw} onRaw={setRaw} onClose={() => setSelectedId(undefined)} />
+              <Detail
+                key={selected.id}
+                row={selected}
+                reveal={reveal}
+                raw={raw}
+                onRaw={setRaw}
+                onClose={() => setSelectedId(undefined)}
+                onSchemas={() => setSchemasOpen(true)}
+              />
             </section>
           </>
         )}
       </main>
+      <Schemas
+        open={schemasOpen}
+        sources={schemas.sources}
+        services={schemas.built.services}
+        error={schemaError}
+        onAdd={(added) => updateSchemas([...schemas.sources.filter((s) => !added.some((a) => a.name === s.name)), ...added])}
+        onRemove={(name) => updateSchemas(schemas.sources.filter((s) => s.name !== name))}
+        onClose={() => {
+          setSchemasOpen(false);
+          setSchemaError('');
+        }}
+      />
     </div>
   );
 }
@@ -466,15 +530,20 @@ const DroppedBody = ({ req }: { req: RawRequest }) => (
   </p>
 );
 
-const InferredTag = () => (
-  <span className="tag" title="Decoded without a .proto schema: field numbers are real, field types are guesses">
+const InferredTag = ({ onClick }: { onClick: () => void }) => (
+  <button
+    type="button"
+    className="tag"
+    onClick={onClick}
+    title="Decoded without a schema for this method: field numbers are real, field types are guesses. Click to add a .proto."
+  >
     inferred
-  </span>
+  </button>
 );
 
-type DetailProps = { row: Row; reveal: boolean; raw: boolean; onRaw: (raw: boolean) => void; onClose: () => void };
+type DetailProps = { row: Row; reveal: boolean; raw: boolean; onRaw: (raw: boolean) => void; onClose: () => void; onSchemas: () => void };
 
-function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
+function Detail({ row, reveal, raw, onRaw, onClose, onSchemas }: DetailProps) {
   const { call, req } = row;
   const query = [...new URL(req.url).searchParams];
   const [copied, setCopied] = useState('');
@@ -554,11 +623,11 @@ function Detail({ row, reveal, raw, onRaw, onClose }: DetailProps) {
       </div>
       {call && !raw ? (
         <>
-          <h3>Input{call.inferred && <InferredTag />}</h3>
+          <h3>Input{call.inferred && <InferredTag onClick={onSchemas} />}</h3>
           {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" reveal={reveal} />}
           <h3>
             {call.error ? 'Error' : 'Output'}
-            {call.inferred && !call.error && <InferredTag />}
+            {call.inferred && !call.error && <InferredTag onClick={onSchemas} />}
           </h3>
           {req.responseDropped ? (
             <DroppedBody req={req} />

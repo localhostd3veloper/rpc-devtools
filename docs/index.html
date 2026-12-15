@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RPC Devtools: tRPC, gRPC-web and Connect calls, decoded in DevTools</title>
-    <meta name="description" content="A browser DevTools panel that decodes tRPC, gRPC-web and Connect traffic. Batches split per procedure, superjson unwrapped, protobuf read without a schema." />
+    <meta name="description" content="A browser DevTools panel that decodes tRPC, gRPC-web and Connect traffic. Batches split per procedure, superjson unwrapped, protobuf read with or without a schema." />
     <meta property="og:title" content="RPC Devtools" />
     <meta property="og:description" content="tRPC, gRPC-web and Connect calls, decoded in DevTools." />
     <meta property="og:image" content="screenshots/trpc-batch-dark.png" />
@@ -425,9 +425,12 @@
           <img src="screenshots/connect-inferred-light.png" width="2560" height="1440" loading="lazy" alt="A binary Connect GetUser call decoded without a schema: numbered fields holding strings, a repeated string, packed numbers, a nested address, a double and bytes." />
         </picture>
         <div>
-          <h2>Protobuf without a <code>.proto</code> file</h2>
+          <h2>Protobuf with or without a <code>.proto</code> file</h2>
           <p>
             Binary messages are decoded straight from the wire format. Field numbers are exact. Types are guessed from the bytes, so those calls carry an "inferred" tag.
+          </p>
+          <p>
+            Drop in your <code>.proto</code> files or a <code>buf build</code> descriptor set and the same call shows field names, enums and timestamps. Standard <code>google.rpc</code> error details are named out of the box.
           </p>
         </div>
       </section>
@@ -470,7 +473,7 @@
         <ul>
           <li><strong>Outputs of streamed tRPC batches.</strong> <code>httpBatchStreamLink</code> cancels its request once the last result arrives, and Chrome then drops the body. You still get each procedure and its input. Switch to <code>httpBatchLink</code> while you debug.</li>
           <li><strong>Live streams.</strong> DevTools hands a request to extensions only once it finishes, so streams appear at the end. Subscriptions over SSE or WebSockets aren't shown.</li>
-          <li><strong>Field names for protobuf.</strong> There is no <code>.proto</code> support yet, so fields show by number.</li>
+          <li><strong>Schemas from the server.</strong> gRPC reflection can't run over gRPC-web, so schemas come from files you add.</li>
         </ul>
       </section>
 

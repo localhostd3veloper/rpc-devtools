@@ -1,28 +1,32 @@
+import type { DescMessage, Registry } from '@bufbuild/protobuf';
 import type { Call, RawRequest } from './call.ts';
-import { base64, envelopesOf, latin1, one, parseJson, rpcPath, showMessage, text, utf8 } from './envelope.ts';
+import { base64, envelopesOf, latin1, messageReader, one, parseJson, readAny, rpcPath, text, utf8 } from './envelope.ts';
+import { methodOf } from './schema.ts';
 
 type ErrorBody = { code?: string; message?: string; details?: { type?: string; value?: string; debug?: unknown }[] };
 
-const errorOf = (body: unknown): Call['error'] => {
+const errorOf = (body: unknown, registry?: Registry): Call['error'] => {
   const e = body as ErrorBody | undefined;
   if (!e || typeof e.code !== 'string') return undefined;
   return {
     code: e.code.toUpperCase(),
     message: e.message ?? '',
     ...(e.details?.length && {
-      details: e.details.map((d) => ({ type: d.type, value: showMessage(base64(d.value ?? '') ?? new Uint8Array(), false), ...(d.debug !== undefined && { debug: d.debug }) })),
+      details: e.details.map((d) => ({ type: d.type, value: readAny(registry, d.type ?? '', base64(d.value ?? '') ?? new Uint8Array()), ...(d.debug !== undefined && { debug: d.debug }) })),
     }),
   };
 };
 
-const bareMessage = (body: string | undefined, json: boolean, isBase64 = false) => {
+type Reader = ReturnType<typeof messageReader>;
+
+const bareMessage = (reader: Reader, desc: DescMessage | undefined, body: string | undefined, json: boolean, isBase64 = false) => {
   if (!body) return json ? undefined : {};
   if (json) return parseJson(body);
   const bytes = isBase64 ? base64(body) : (latin1(body) ?? utf8(body));
-  return bytes ? showMessage(bytes, false) : undefined;
+  return bytes ? reader.read(bytes, desc) : undefined;
 };
 
-export function decodeConnect(req: RawRequest): Call[] | null {
+export function decodeConnect(req: RawRequest, registry?: Registry): Call[] | null {
   const url = new URL(req.url);
   const requestType = req.requestHeaders?.['content-type'] ?? '';
   const responseType = req.responseHeaders?.['content-type'] ?? '';
@@ -33,37 +37,43 @@ export function decodeConnect(req: RawRequest): Call[] | null {
   const procedure = rpcPath(req.url);
   if (!procedure) return null;
   const responseBase64 = req.responseEncoding === 'base64';
+  const method = methodOf(registry, procedure);
 
   if (streaming) {
     const json = requestType.includes('json');
     const request = envelopesOf(req.requestBody, { isBase64: false, json });
     const response = envelopesOf(req.responseBody, { isBase64: responseBase64, json });
     const end = response?.find((e) => e.flag & 0x02);
+    const reader = messageReader(json, registry);
+    const input = request && one(request.map((e) => reader.read(e.payload, method?.input)));
+    const output = response && one(response.filter((e) => !(e.flag & 0x02)).map((e) => reader.read(e.payload, method?.output)));
     return [
       {
         protocol: 'connect',
         procedure,
-        ...(!json && { inferred: true }),
-        input: request && one(request.map((e) => showMessage(e.payload, json))),
-        output: response && one(response.filter((e) => !(e.flag & 0x02)).map((e) => showMessage(e.payload, json))),
-        error: end && errorOf((parseJson(text(end.payload)) as { error?: unknown } | undefined)?.error),
+        ...(reader.inferred && { inferred: true }),
+        input,
+        output,
+        error: end && errorOf((parseJson(text(end.payload)) as { error?: unknown } | undefined)?.error, registry),
       },
     ];
   }
 
   const failed = req.status !== undefined && req.status !== 200;
   const json = get ? url.searchParams.get('encoding') === 'json' : requestType.includes('json');
+  const reader = messageReader(json, registry);
   const input = get
-    ? bareMessage(url.searchParams.get('message') ?? '', url.searchParams.get('encoding') === 'json', url.searchParams.get('base64') === '1')
-    : bareMessage(req.requestBody, requestType.includes('json'));
+    ? bareMessage(reader, method?.input, url.searchParams.get('message') ?? '', url.searchParams.get('encoding') === 'json', url.searchParams.get('base64') === '1')
+    : bareMessage(reader, method?.input, req.requestBody, requestType.includes('json'));
+  const output = failed ? undefined : bareMessage(reader, method?.output, req.responseBody, responseType.includes('json'), responseBase64);
   return [
     {
       protocol: 'connect',
       procedure,
-      ...(!json && { inferred: true }),
+      ...(reader.inferred && { inferred: true }),
       input,
-      output: failed ? undefined : bareMessage(req.responseBody, responseType.includes('json'), responseBase64),
-      error: failed ? (errorOf(parseJson(req.responseBody)) ?? { code: `HTTP_${req.status}`, message: '' }) : undefined,
+      output,
+      error: failed ? (errorOf(parseJson(req.responseBody), registry) ?? { code: `HTTP_${req.status}`, message: '' }) : undefined,
     },
   ];
 }

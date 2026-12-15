@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { buildRegistry } from './schema.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeGrpcWeb } from './grpc-web.ts';
@@ -43,4 +45,14 @@ test('status from response headers and non-grpc requests', () => {
   const headersOnly = { method: 'POST', url: 'https://x.dev/a.B/C', responseBody: '', responseHeaders: { 'content-type': 'application/grpc-web+proto', 'grpc-status': '16', 'grpc-message': 'expired' } };
   assert.deepEqual(decodeGrpcWeb(headersOnly)?.[0]?.error, { code: 'UNAUTHENTICATED', message: 'expired' });
   assert.equal(decodeGrpcWeb({ method: 'GET', url: 'https://x.dev/a', responseBody: '{}' }), null);
+});
+
+test('with a schema, fields get names and status details decode', () => {
+  const { registry } = buildRegistry([{ name: 'demo.proto', text: readFileSync(new URL('../demo/demo.proto', import.meta.url), 'utf8') }]);
+  assert.deepEqual(decodeGrpcWeb(fixtures['unary-binary'], registry), [call({ input: { id: 7 }, output: adaJson(7) })]);
+  assert.deepEqual(decodeGrpcWeb(fixtures['unary-error'], registry)?.[0]?.error, {
+    code: 'NOT_FOUND',
+    message: 'no user with id 0',
+    details: [{ type: 'demo.v1.GetUserRequest', value: {} }],
+  });
 });
