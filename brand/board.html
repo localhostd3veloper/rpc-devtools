@@ -6,7 +6,7 @@
 <style>
 @font-face{font-family:Manrope;src:url('../docs/fonts/Manrope-Variable.woff2') format('woff2');font-weight:200 800}
 @font-face{font-family:'Geist Mono';src:url('../docs/fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900}
-:root{--ink:#0e0f11;--graphite:#1b1c1f;--line:#2a2b2f;--ash:#8a8780;--bone:#ece9e2;--signal:#ff5b2e;--mono:'Geist Mono',ui-monospace,monospace}
+:root{--ink:#0e0f11;--graphite:#1b1c1f;--line:#2a2b2f;--ash:#8a8780;--bone:#ece9e2;--signal:#FC8C45;--mono:'Geist Mono',ui-monospace,monospace}
 *{box-sizing:border-box}
 body{margin:0;width:1920px;height:1200px;background:#060607;padding:44px;font-family:Manrope;color:var(--bone);-webkit-font-smoothing:antialiased}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:18px;height:100%}
@@ -26,7 +26,7 @@ svg.m{display:block}
 <body>
 <svg width="0" height="0" style="position:absolute">
   <symbol id="m" viewBox="0 0 32 32">
-    <g fill="#ff5b2e"><rect x="10" y="4" width="4" height="4"/><rect x="6" y="8" width="4" height="6"/><rect x="2" y="14" width="4" height="4"/><rect x="6" y="18" width="4" height="6"/><rect x="10" y="24" width="4" height="4"/></g>
+    <g fill="#FC8C45"><rect x="10" y="4" width="4" height="4"/><rect x="6" y="8" width="4" height="6"/><rect x="2" y="14" width="4" height="4"/><rect x="6" y="18" width="4" height="6"/><rect x="10" y="24" width="4" height="4"/></g>
     <path d="M19 6h.5a3 3 0 0 1 3 3v3.5a3.5 3.5 0 0 0 3.5 3.5a3.5 3.5 0 0 0-3.5 3.5V23a3 3 0 0 1-3 3H19" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   </symbol>
 </svg>
@@ -47,7 +47,7 @@ svg.m{display:block}
         <g stroke="#34353a" stroke-width=".08">
           <path d="M0 0V32M4 0V32M8 0V32M12 0V32M16 0V32M20 0V32M24 0V32M28 0V32M32 0V32M0 0H32M0 4H32M0 8H32M0 12H32M0 16H32M0 20H32M0 24H32M0 28H32M0 32H32"/>
         </g>
-        <path d="M16 -1V33M-1 16H33" stroke="#ff5b2e" stroke-width=".08" stroke-dasharray=".5 .5" opacity=".7"/>
+        <path d="M16 -1V33M-1 16H33" stroke="#FC8C45" stroke-width=".08" stroke-dasharray=".5 .5" opacity=".7"/>
         <use href="#m" width="32" height="32" opacity=".92"/>
         <text x="0" y="35" font-family="Geist Mono" font-size="1.3" fill="#8a8780">4u cells · 4u stroke · 32u canvas</text>
       </svg>
@@ -62,7 +62,7 @@ svg.m{display:block}
         <span style="display:flex;align-items:center;gap:7px;color:var(--bone);height:100%;box-shadow:inset 0 -2px 0 var(--signal)"><svg class="m" width="16" height="16" style="color:var(--bone)"><use href="#m"/></svg>RPC</span>
       </div>
       <div class="mono" style="font-size:13px;line-height:38px">
-        <div style="display:flex;padding:0 16px;border-bottom:1px solid var(--line);background:rgb(255 91 46 / .08)"><span style="flex:1;color:var(--bone)">team.list</span><span style="width:90px;color:var(--ash)">tRPC</span><span style="width:50px;color:var(--bone)">200</span></div>
+        <div style="display:flex;padding:0 16px;border-bottom:1px solid var(--line);background:rgb(252 140 69 / .08)"><span style="flex:1;color:var(--bone)">team.list</span><span style="width:90px;color:var(--ash)">tRPC</span><span style="width:50px;color:var(--bone)">200</span></div>
         <div style="display:flex;padding:0 16px;border-bottom:1px solid var(--line)"><span style="flex:1;color:var(--bone)">auth.login</span><span style="width:90px;color:var(--ash)">tRPC</span><span style="width:50px;color:var(--bone)">200</span></div>
         <div style="display:flex;padding:0 16px"><span style="flex:1;color:var(--bone)">UserService/Get</span><span style="width:90px;color:var(--ash)">gRPC-web</span><span style="width:50px;color:var(--signal)">5</span></div>
       </div>
@@ -76,7 +76,7 @@ svg.m{display:block}
   </div>
 
   <div class="p" style="padding:0;display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr">
-    <div style="grid-row:span 2;background:var(--signal);color:var(--ink);padding:24px;display:flex;flex-direction:column;justify-content:flex-end" class="mono"><b style="font-size:15px">Signal</b><span style="font-size:12px">#FF5B2E</span></div>
+    <div style="grid-row:span 2;background:var(--signal);color:var(--ink);padding:24px;display:flex;flex-direction:column;justify-content:flex-end" class="mono"><b style="font-size:15px">Signal</b><span style="font-size:12px">#FC8C45</span></div>
     <div style="background:var(--bone);color:var(--ink);padding:16px;display:flex;flex-direction:column;justify-content:flex-end" class="mono"><b style="font-size:13px">Bone</b><span style="font-size:11px">#ECE9E2</span></div>
     <div style="background:var(--ink);padding:16px;display:flex;flex-direction:column;justify-content:flex-end;border-left:1px solid var(--line)" class="mono"><b style="font-size:13px">Ink</b><span style="font-size:11px;color:var(--ash)">#0E0F11</span></div>
     <div style="background:var(--graphite);padding:16px;display:flex;flex-direction:column;justify-content:flex-end" class="mono"><b style="font-size:13px">Graphite</b><span style="font-size:11px;color:var(--ash)">#1B1C1F</span></div>
@@ -113,7 +113,7 @@ svg.m{display:block}
       <span style="padding:6px 11px;border:1px solid var(--line);border-radius:6px">tRPC</span>
       <span style="padding:6px 11px;border:1px solid var(--line);border-radius:6px">gRPC-web</span>
       <span style="padding:6px 11px;border:1px solid var(--line);border-radius:6px">Connect</span>
-      <span style="padding:6px 11px;border-radius:6px;background:rgb(255 91 46 / .14);color:var(--signal)">inferred</span>
+      <span style="padding:6px 11px;border-radius:6px;background:rgb(252 140 69 / .14);color:var(--signal)">inferred</span>
       <span style="padding:6px 11px;border-radius:6px;background:var(--signal);color:var(--ink)">NOT_FOUND</span>
     </div>
     <div class="mono" style="margin-top:26px;font-size:14px;padding:14px 16px;border-radius:8px;background:var(--ink);border:1px solid var(--line)"><span style="color:var(--signal)">$</span> curl -X POST localhost:5180/api/trpc/auth.login</div>
@@ -125,8 +125,8 @@ svg.m{display:block}
 const dim = n => Array.from({length: n}, (_, i) => ((i * 37 + 11) % 256).toString(16).padStart(2, '0')).join(' ');
 const head = '00 00 00 00 0b', tag = '0a 09', name = '74 65 61 6d 2e 6c 69 73 74';
 document.getElementById('hex').innerHTML = [dim(16), dim(16).split(' ').reverse().join(' '), dim(16),
-  `<span style="color:#ff5b2e">${head}</span> ${tag} <span style="color:#ece9e2">${name}</span>`,
-  dim(16).split(' ').reverse().join(' '), dim(16), '', `<span style="color:#ff5b2e">flag + length</span>   <span style="color:#ece9e2">→ team.list</span>`].join('\n');
+  `<span style="color:#FC8C45">${head}</span> ${tag} <span style="color:#ece9e2">${name}</span>`,
+  dim(16).split(' ').reverse().join(' '), dim(16), '', `<span style="color:#FC8C45">flag + length</span>   <span style="color:#ece9e2">→ team.list</span>`].join('\n');
 </script>
 </body>
 </html>
