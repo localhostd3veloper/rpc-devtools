@@ -46,16 +46,15 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 - **Streams appear only after they finish.** DevTools hands a request to extensions only once it is complete, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
 - **Schemas come from files.** gRPC server reflection can't run over gRPC-web, so the panel can't fetch a schema by itself. Proto2 groups and editions-only features are read on a best-effort basis.
 - **Lost bodies.** If the page navigates while a request is in flight, Chrome may not keep its body. The panel says so instead of showing an empty view. Turning on Preserve log in the Network tab helps.
-- **Browsers.** Tested in Chrome. The same package runs in Edge, and a Firefox build is produced, but neither has been tested by hand yet.
+- **Browsers.** Tested in Chrome. The same package runs in Edge, but it hasn't been tested there by hand yet.
 
 ## Install
 
 - **Chrome or Edge:** install from the [Chrome Web Store](https://chromewebstore.google.com/detail/rpc-devtools/pehgkbgablllgkhhhpccnldejefifpgg). Edge asks you to allow extensions from other stores first.
-- **Firefox:** download the latest zip from the [releases page](../../releases), open `about:debugging#/runtime/this-firefox` and load `rpc-devtools-<version>-firefox.zip` as a temporary add-on.
 
 ## Privacy
 
-Everything stays in your browser. The extension asks only for `devtools_page`. It has no host permissions, no content scripts and no telemetry, and the Firefox build declares that it collects no data.
+Everything stays in your browser. The extension asks only for `devtools_page`. It has no host permissions, no content scripts and no telemetry.
 
 ## Development
 
@@ -67,10 +66,9 @@ pnpm test              # decoder tests against recorded fixtures
 pnpm record:trpc       # re-record tRPC fixtures from a local tRPC server
 pnpm record:proto      # re-record gRPC-web and Connect fixtures from a local Connect server
 pnpm zip               # Chrome and Edge package
-pnpm zip:firefox       # Firefox package and the sources zip AMO asks for
 ```
 
-All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached. Publishing that draft uploads its Chrome zip to the Chrome Web Store and submits it for review (`scripts/publish-chrome.ts`), and submits its Firefox and sources zips to Firefox Add-ons (`store/firefox/listing.md`). Both stores reject a version it has already seen, so bump `package.json` before tagging.
+All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached. Publishing that draft uploads its Chrome zip to the Chrome Web Store and submits it for review (`scripts/publish-chrome.ts`). The store rejects a version it has already seen, so bump `package.json` before tagging.
 
 ## License
 

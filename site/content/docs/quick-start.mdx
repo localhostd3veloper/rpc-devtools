@@ -9,25 +9,6 @@ Install RPC Devtools from the [Chrome Web Store](https://chromewebstore.google.c
 
 To run a build without the store, unzip `rpc-devtools-<version>-chrome.zip` from the [latest release](https://github.com/localhostd3veloper/rpc-devtools/releases/latest), open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the unzipped folder.
 
-## Firefox
-
-There is no Firefox listing yet. Download `rpc-devtools-<version>-firefox.zip` from the [latest release](https://github.com/localhostd3veloper/rpc-devtools/releases/latest).
-
-<Steps>
-<Step>
-
-Open `about:debugging#/runtime/this-firefox`.
-
-</Step>
-<Step>
-
-Choose **Load Temporary Add-on** and pick `rpc-devtools-<version>-firefox.zip`.
-
-</Step>
-</Steps>
-
-Firefox removes temporary add-ons when it restarts, so load it again after a restart.
-
 ## Seeing your first call
 
 Open DevTools on your app and pick the **RPC** tab. Calls show up as they finish.
@@ -41,7 +22,6 @@ Open DevTools on your app and pick the **RPC** tab. Calls show up as they finish
 ```bash
 pnpm install
 pnpm zip
-pnpm zip:firefox
 ```
 
-The Chrome and Firefox packages land in `.output/`.
+The Chrome package lands in `.output/`.

@@ -3,7 +3,7 @@ import { Mark } from '@/components/mark';
 import { CopyDemo } from './copy-demo';
 import { DevtoolsDemo } from './devtools-demo';
 import { FieldTable } from './field-table';
-import { chromeStoreUrl, downloadUrl, repoUrl } from '@/lib/shared';
+import { chromeStoreUrl, repoUrl } from '@/lib/shared';
 import './home.css';
 
 const protocols = [
@@ -131,7 +131,7 @@ export default function HomePage() {
       <section className="wrap install" id="install">
         <div>
           <h2>Install</h2>
-          <p className="intro">Get it from the Chrome Web Store. Firefox builds are on the releases page.</p>
+          <p className="intro">Get it from the Chrome Web Store.</p>
           <h3>Chrome or Edge</h3>
           <ol>
             <li>
@@ -140,22 +140,9 @@ export default function HomePage() {
             <li>In Edge, allow extensions from other stores when it asks.</li>
             <li>Open DevTools on your app and pick the RPC tab.</li>
           </ol>
-          <h3>Firefox</h3>
-          <ol>
-            <li>
-              Download <code>{'rpc-devtools-<version>-firefox.zip'}</code> from the latest release.
-            </li>
-            <li>
-              Open <code>about:debugging#/runtime/this-firefox</code>.
-            </li>
-            <li>Choose Load Temporary Add-on and pick the zip.</li>
-          </ol>
           <div className="ctas">
             <a className="btn primary" href={chromeStoreUrl}>
               Add to Chrome
-            </a>
-            <a className="btn" href={downloadUrl}>
-              Firefox zip
             </a>
           </div>
         </div>

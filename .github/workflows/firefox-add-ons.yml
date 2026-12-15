@@ -1,8 +1,6 @@
 name: Firefox Add-ons
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -20,20 +18,21 @@ jobs:
     environment: firefox-add-ons
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: gh release download "$TAG" --pattern '*-firefox.zip' --pattern '*-sources.zip' --dir dist
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
-      - run: unzip -q dist/*-firefox.zip -d dist/firefox
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm zip:firefox
       - run: >-
-          npx --yes web-ext@10.10.0 sign
+          pnpm exec web-ext sign
           --channel listed
-          --source-dir dist/firefox
-          --artifacts-dir dist/signed
-          --upload-source-code dist/*-sources.zip
+          --source-dir .output/firefox-mv2
+          --artifacts-dir .output/signed
+          --upload-source-code .output/*-sources.zip
           --amo-metadata store/firefox/amo-metadata.json
           --approval-timeout 0
         env:

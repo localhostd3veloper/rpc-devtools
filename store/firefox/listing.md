@@ -1,13 +1,13 @@
 # Firefox Add-ons listing
 
-The listing is created and updated by `.github/workflows/firefox-add-ons.yml`. Publishing a GitHub release submits its Firefox zip and sources zip to addons.mozilla.org on the listed channel. The name, summary, description, category, links, license and reviewer notes come from `amo-metadata.json`, so edit them there, not on AMO.
+The listing is created and updated by `.github/workflows/firefox-add-ons.yml`, which runs only from the Actions tab. It checks out the tag you give it, builds the Firefox zip and sources zip, and submits both to addons.mozilla.org on the listed channel. Firefox is hidden from the site, docs, README and GitHub releases until the listing is live; add it back there once it is. The name, summary, description, category, links, license and reviewer notes come from `amo-metadata.json`, so edit them there, not on AMO.
 
 ## One-time setup
 
 1. Sign in at https://addons.mozilla.org/developers/ and accept the developer agreement.
 2. Create API credentials at https://addons.mozilla.org/developers/addon/api/key/.
 3. In the GitHub repository, create an environment named `firefox-add-ons` with two secrets: `AMO_JWT_ISSUER` (the JWT issuer) and `AMO_JWT_SECRET` (the JWT secret).
-4. Run the workflow from the Actions tab with the release tag, or publish a new release.
+4. Run the workflow from the Actions tab with the release tag.
 
 The add-on ID is fixed by `browser_specific_settings.gecko.id` in `wxt.config.ts`. Changing it creates a new add-on.
 
