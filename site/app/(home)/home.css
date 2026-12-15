@@ -383,6 +383,14 @@
   display: grid;
   gap: 8px;
 }
+.home .install li a {
+  color: var(--bone);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home .install li a:hover {
+  text-decoration-thickness: 2px;
+}
 .home .install li::marker {
   font-family: var(--font-mono);
   color: var(--signal);

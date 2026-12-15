@@ -50,10 +50,8 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 
 ## Install
 
-Until the store listings are live, download the latest zip from the [releases page](../../releases):
-
-- **Chrome or Edge:** unzip `rpc-devtools-<version>-chrome.zip`, open `chrome://extensions`, turn on Developer mode and choose Load unpacked.
-- **Firefox:** open `about:debugging#/runtime/this-firefox` and load `rpc-devtools-<version>-firefox.zip` as a temporary add-on.
+- **Chrome or Edge:** install from the [Chrome Web Store](https://chromewebstore.google.com/detail/rpc-devtools/pehgkbgablllgkhhhpccnldejefifpgg). Edge asks you to allow extensions from other stores first.
+- **Firefox:** download the latest zip from the [releases page](../../releases), open `about:debugging#/runtime/this-firefox` and load `rpc-devtools-<version>-firefox.zip` as a temporary add-on.
 
 ## Privacy
 

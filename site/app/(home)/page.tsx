@@ -3,7 +3,7 @@ import { Mark } from '@/components/mark';
 import { CopyDemo } from './copy-demo';
 import { DevtoolsDemo } from './devtools-demo';
 import { FieldTable } from './field-table';
-import { downloadUrl, repoUrl } from '@/lib/shared';
+import { chromeStoreUrl, downloadUrl, repoUrl } from '@/lib/shared';
 import './home.css';
 
 const protocols = [
@@ -45,8 +45,8 @@ export default function HomePage() {
             without a schema.
           </p>
           <div className="ctas">
-            <a className="btn primary" href={downloadUrl}>
-              Download
+            <a className="btn primary" href={chromeStoreUrl}>
+              Add to Chrome
             </a>
             <Link className="btn" href="/docs">
               Read the docs
@@ -131,29 +131,31 @@ export default function HomePage() {
       <section className="wrap install" id="install">
         <div>
           <h2>Install</h2>
-          <p className="intro">Store listings are on the way. Until then, load the zip from the latest release.</p>
+          <p className="intro">Get it from the Chrome Web Store. Firefox builds are on the releases page.</p>
           <h3>Chrome or Edge</h3>
           <ol>
             <li>
-              Unzip <code>rpc-devtools-1.0.0-chrome.zip</code>.
+              Open the <a href={chromeStoreUrl}>Chrome Web Store listing</a> and choose Add to Chrome.
             </li>
-            <li>
-              Open <code>chrome://extensions</code> and turn on Developer mode.
-            </li>
-            <li>Choose Load unpacked and pick the folder.</li>
+            <li>In Edge, allow extensions from other stores when it asks.</li>
+            <li>Open DevTools on your app and pick the RPC tab.</li>
           </ol>
           <h3>Firefox</h3>
           <ol>
             <li>
-              Open <code>about:debugging#/runtime/this-firefox</code>.
+              Download <code>rpc-devtools-1.0.0-firefox.zip</code> from the latest release.
             </li>
             <li>
-              Choose Load Temporary Add-on and pick <code>rpc-devtools-1.0.0-firefox.zip</code>.
+              Open <code>about:debugging#/runtime/this-firefox</code>.
             </li>
+            <li>Choose Load Temporary Add-on and pick the zip.</li>
           </ol>
           <div className="ctas">
-            <a className="btn primary" href={downloadUrl}>
-              Download
+            <a className="btn primary" href={chromeStoreUrl}>
+              Add to Chrome
+            </a>
+            <a className="btn" href={downloadUrl}>
+              Firefox zip
             </a>
           </div>
         </div>
