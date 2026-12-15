@@ -9,7 +9,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 
 ## What it decodes
 
-- **tRPC v11:** batched and single requests from `httpBatchLink` and `httpLink`, streamed batches from `httpBatchStreamLink`, queries and mutations, FormData and binary inputs sent through `httpLink`, and error envelopes. A batch becomes one row per procedure. superjson values are unwrapped, so Dates, Maps, Sets and BigInts read as values.
+- **tRPC v10 and v11:** batched and single requests from `httpBatchLink` and `httpLink`, streamed batches from `httpBatchStreamLink` (`unstable_httpBatchStreamLink` in v10), queries and mutations, FormData and binary inputs sent through `httpLink`, and error envelopes. A batch becomes one row per procedure. superjson values are unwrapped, so Dates, Maps, Sets and BigInts read as values.
 - **Connect:** unary calls in JSON, binary and GET form, and server streams once they finish. Errors show their code, message and details.
 - **gRPC-web:** binary, text and JSON modes, unary calls and server streams. The status and message come from the trailers.
 - **Protobuf without a schema:** binary messages are decoded straight from the wire format. Field numbers are real. Types are guessed (string, nested message, packed numbers, bytes and so on), and the panel labels those calls "inferred".
@@ -27,11 +27,13 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - The timing breakdown shows queueing, sending, waiting for the server and download.
 - **Raw** shows the query string and bodies exactly as captured.
 - **Open HAR**, or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
+- **Save HAR** writes every captured request to a HAR file that the panel, or the Network panel, can open again. Secrets are masked in the file unless **Show secrets** is ticked.
+- **Send › Again** repeats a request from the inspected page, so its cookies apply, and the response lands in the list as a new call. **Send › Edit** lets you change the input of a tRPC or Connect JSON call before it goes. A call taken from a tRPC batch is sent on its own.
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets**. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
 - **Big rows** adds a second line to each call with its URL, HTTP status, method and server wait, like Big request rows in the Network panel.
-- Drag the divider to resize the list and the details. The panel stacks vertically when DevTools is narrow, and follows the DevTools light or dark theme.
+- Drag the divider to resize the list and the details. When DevTools is narrow, the toolbar wraps onto more rows and the panel stacks vertically. The panel follows the DevTools light or dark theme.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/grpc-web-error-dark.png">
@@ -42,7 +44,7 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 
 ## Known limits
 
-- **`httpBatchStreamLink` outputs are missing.** The link cancels its request as soon as the last result arrives, and Chrome discards the body of a cancelled request; the Network tab shows these requests as "(canceled)". The panel still lists each procedure with its input and explains the gap. To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for v2.0, will remove this limit.
+- **`httpBatchStreamLink` outputs are missing.** The link cancels its request as soon as the last result arrives, and Chrome discards the body of a cancelled request; the Network tab shows these requests as "(canceled)". The panel still lists each procedure with its input and explains the gap. To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for a later version, will remove this limit.
 - **Streams appear only after they finish.** DevTools hands a request to extensions only once it is complete, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
 - **Schemas come from files.** gRPC server reflection can't run over gRPC-web, so the panel can't fetch a schema by itself. Proto2 groups and editions-only features are read on a best-effort basis.
 - **Lost bodies.** If the page navigates while a request is in flight, Chrome may not keep its body. The panel says so instead of showing an empty view. Turning on Preserve log in the Network tab helps.

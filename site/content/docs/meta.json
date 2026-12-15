@@ -7,6 +7,7 @@
     "adding-schemas",
     "opening-har-files",
     "comparing-calls",
+    "sending-calls",
     "sharing-calls",
     "---Reference---",
     "protocols",

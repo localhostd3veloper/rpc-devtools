@@ -11,6 +11,9 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isEnvelope = (v: unknown): v is Envelope =>
   isObject(v) && Object.keys(v).length === 1 && ('result' in v || 'error' in v);
 
+const isIndexed = (v: unknown): v is Record<string, unknown> =>
+  isObject(v) && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => /^\d+$/.test(k));
+
 const isWrapped = (v: unknown): v is Wrapped =>
   isObject(v) && 'json' in v && Object.keys(v).every((k) => k === 'json' || k === 'meta');
 
@@ -104,7 +107,9 @@ type Body = { envelopes: unknown[]; isArray: boolean; deserialized: boolean };
 
 function readBody(text: string): Body | null {
   const body = parse(text);
-  if (body !== undefined) return { envelopes: Array.isArray(body) ? body : [body], isArray: Array.isArray(body), deserialized: false };
+  if (Array.isArray(body)) return { envelopes: body, isArray: true, deserialized: false };
+  if (isIndexed(body)) return { envelopes: Object.keys(body).map((_, i) => body[i]), isArray: true, deserialized: false };
+  if (body !== undefined) return { envelopes: [body], isArray: false, deserialized: false };
   const lines = text.split('\n').filter((line) => line.trim()).map(parse);
   if (lines.length < 2 || lines.some((line) => line === undefined)) return null;
   const deserialized = lines.every(isWrapped);

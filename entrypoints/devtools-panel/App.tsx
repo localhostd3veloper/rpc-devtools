@@ -3,7 +3,7 @@ import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { toCurl } from '@/lib/curl';
 import { diff } from '@/lib/diff';
-import { readHar, toRaw, type HarEntry } from '@/lib/har';
+import { readHar, toRaw, writeHar, type HarEntry } from '@/lib/har';
 import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
@@ -14,6 +14,7 @@ import { copyText } from './copy';
 import { saveTheme, savedTheme, type Theme } from './theme';
 import { Body, Value } from './Json';
 import { Schemas } from './Schemas';
+import { Replay } from './Replay';
 
 type Row = {
   id: number;
@@ -21,6 +22,7 @@ type Row = {
   httpStatus: number;
   time: number;
   timings?: Timings;
+  started?: string;
   call?: Call;
   batch?: { index: number; size: number };
 };
@@ -58,7 +60,7 @@ function savedSchemas(): { sources: SchemaSource[]; built: Built } {
 
 function rowsOf(entry: HarEntry, registry: Registry, content?: string | null, encoding?: string): Row[] {
   const req = toRaw(entry, content ?? undefined, encoding);
-  const base = { req, httpStatus: entry.response.status, time: entry.time, timings: entry.timings as Timings | undefined };
+  const base = { req, httpStatus: entry.response.status, time: entry.time, timings: entry.timings as Timings | undefined, started: entry.startedDateTime };
   const calls = decodeRpc(req, registry) ?? decodeTrpc(req);
   return calls
     ? calls.map((call, index) => ({ ...base, id: nextId++, call, batch: calls.length > 1 ? { index, size: calls.length } : undefined }))
@@ -243,6 +245,17 @@ export default function App() {
       setMessage(`${file.name} didn't open. ${e instanceof Error ? e.message : String(e)}`);
     }
   };
+  const saveHar = () => {
+    const requests = [...new Map(rows.map((r) => [r.req, r])).values()];
+    const har = writeHar(requests, reveal, chrome.runtime.getManifest().version);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([har], { type: 'application/json' }));
+    link.download = `rpc-devtools-${new Date().toISOString().replace(/[:.]/g, '-')}.har`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    const count = `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`;
+    setMessage(reveal ? `Saved ${count} with secrets shown.` : `Saved ${count}. Secrets are masked; turn on Show secrets before saving to keep them.`);
+  };
   const registryRef = useRef(schemas.built.registry);
   registryRef.current = schemas.built.registry;
 
@@ -371,103 +384,113 @@ export default function App() {
   return (
     <div className="panel" onKeyDown={onPanelKey}>
       <header className="toolbar">
-        <button
-          type="button"
-          className="tool"
-          onClick={() => {
-            setRows([]);
-            setSelectedId(undefined);
-          }}
-          disabled={!rows.length}
-        >
-          Clear
-        </button>
-        <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
-          Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
-        </button>
-        <button type="button" className="tool" onClick={() => harInput.current?.click()} title="Open a HAR file exported from the Network panel or another browser">
-          Open HAR
-        </button>
-        <input
-          ref={harInput}
-          type="file"
-          accept=".har,application/json"
-          hidden
-          onChange={(e) => {
-            void openHar(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
-        <span className="sep" />
-        <input
-          type="search"
-          className="filter"
-          placeholder="Filter by procedure"
-          aria-label="Filter by procedure"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        <select className="select" aria-label="Protocol" value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}>
-          <option value="">All protocols</option>
-          {(Object.keys(PROTOCOL) as Call['protocol'][]).map((p) => (
-            <option key={p} value={p}>
-              {PROTOCOL[p].label}
-            </option>
-          ))}
-        </select>
-        <select className="select" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-          <option value="">Any status</option>
-          <option value="failed">Failed</option>
-          <option value="ok">Succeeded</option>
-        </select>
-        <label className="check">
-          <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-          All requests
-        </label>
-        <label className="check">
+        <div className="toolbar-group">
+          <button
+            type="button"
+            className="tool"
+            onClick={() => {
+              setRows([]);
+              setSelectedId(undefined);
+            }}
+            disabled={!rows.length}
+          >
+            Clear
+          </button>
+          <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
+            Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
+          </button>
+          <button type="button" className="tool" onClick={() => harInput.current?.click()} title="Open a HAR file exported from the Network panel or another browser">
+            Open HAR
+          </button>
+          <button type="button" className="tool" onClick={saveHar} disabled={!rows.length} title="Save every captured request as a HAR file you can open here again or send with a bug report">
+            Save HAR
+          </button>
           <input
-            type="checkbox"
-            checked={preserve}
+            ref={harInput}
+            type="file"
+            accept=".har,application/json"
+            hidden
             onChange={(e) => {
-              setPreserve(e.target.checked);
-              localStorage.setItem(PRESERVE_KEY, e.target.checked ? '1' : '0');
+              void openHar(e.target.files?.[0]);
+              e.target.value = '';
             }}
           />
-          Preserve log
-        </label>
-        <label className="check" title="Show a second line per call with the URL, HTTP status, method and time spent waiting for the server, like Big request rows in the Network panel">
-          <input
-            type="checkbox"
-            checked={bigRows}
-            onChange={(e) => {
-              setBigRows(e.target.checked);
-              localStorage.setItem(BIG_ROWS_KEY, e.target.checked ? '1' : '0');
-            }}
-          />
-          Big rows
-        </label>
-        <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
-          <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
-          Show secrets
-        </label>
-        <span className="count">
-          {callCount} {callCount === 1 ? 'call' : 'calls'}
-        </span>
-        <select
-          className="select"
-          aria-label="Theme"
-          title="Panel theme"
-          value={theme}
-          onChange={(e) => {
-            const next = e.target.value as Theme;
-            setTheme(next);
-            saveTheme(next);
-          }}
-        >
-          <option value="auto">Match DevTools</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
+          <div className="toolbar-group filters">
+            <input
+              type="search"
+              className="filter"
+              placeholder="Filter by procedure"
+              aria-label="Filter by procedure"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            <select className="select" aria-label="Protocol" value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}>
+              <option value="">All protocols</option>
+              {(Object.keys(PROTOCOL) as Call['protocol'][]).map((p) => (
+                <option key={p} value={p}>
+                  {PROTOCOL[p].label}
+                </option>
+              ))}
+            </select>
+            <select className="select" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+              <option value="">Any status</option>
+              <option value="failed">Failed</option>
+              <option value="ok">Succeeded</option>
+            </select>
+          </div>
+        </div>
+        <div className="toolbar-group settings">
+          <label className="check">
+            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+            All requests
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={preserve}
+              onChange={(e) => {
+                setPreserve(e.target.checked);
+                localStorage.setItem(PRESERVE_KEY, e.target.checked ? '1' : '0');
+              }}
+            />
+            Preserve log
+          </label>
+          <label className="check" title="Show a second line per call with the URL, HTTP status, method and time spent waiting for the server, like Big request rows in the Network panel">
+            <input
+              type="checkbox"
+              checked={bigRows}
+              onChange={(e) => {
+                setBigRows(e.target.checked);
+                localStorage.setItem(BIG_ROWS_KEY, e.target.checked ? '1' : '0');
+              }}
+            />
+            Big rows
+          </label>
+          <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
+            <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
+            Show secrets
+          </label>
+          <span className="toolbar-end">
+            <span className="count">
+              {callCount} {callCount === 1 ? 'call' : 'calls'}
+            </span>
+            <select
+              className="select"
+              aria-label="Theme"
+              title="Panel theme"
+              value={theme}
+              onChange={(e) => {
+                const next = e.target.value as Theme;
+                setTheme(next);
+                saveTheme(next);
+              }}
+            >
+              <option value="auto">Match DevTools</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </span>
+        </div>
       </header>
 
       <main
@@ -732,6 +755,7 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, on
               {isPinned ? 'Pinned' : 'Pin'}
             </button>
           </div>
+          <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} />
         </div>
         <p className="meta">
           <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>

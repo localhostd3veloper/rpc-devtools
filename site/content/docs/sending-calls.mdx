@@ -1,0 +1,31 @@
+---
+title: Sending a call again
+description: Repeat a request from the page, or change its input first.
+---
+
+## Send it again
+
+Select a call and choose **Send › Again**. The panel repeats the request from the inspected page, with the same method, URL, headers and body. The page's cookies apply, so a call that needs a session still works.
+
+The response arrives like any other request and shows up in the list as a new call. Binary gRPC-web and Connect bodies are sent byte for byte.
+
+## Change the input first
+
+Choose **Send › Edit** to open the call's input as JSON. Change it, then choose **Send** or press Ctrl+Enter (Cmd+Enter on a Mac). Esc closes the editor.
+
+| Call | What is sent |
+| ---- | ------------ |
+| tRPC query | A single GET with the new `input`, even when the call came from a batch |
+| tRPC mutation | A single POST with the new input as its body |
+| tRPC with superjson | The new input wrapped by superjson, as the client would send it |
+| Connect JSON | The new message as the body, or in the `message` parameter of a GET |
+
+Binary gRPC-web and Connect calls can be sent again but not edited yet.
+
+<Callout type="warn">
+  The editor shows the real input, even when **Show secrets** is off. With superjson, Dates and other rich types go back as plain strings.
+</Callout>
+
+## When it isn't sent
+
+The request runs as `fetch` in the page, so the page's own rules apply. A cross-origin request the page isn't allowed to make fails, and the error shows in the page's Console.

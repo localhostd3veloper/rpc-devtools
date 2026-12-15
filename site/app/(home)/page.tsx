@@ -8,7 +8,7 @@ import './home.css';
 
 const protocols = [
   {
-    name: 'tRPC v11',
+    name: 'tRPC v10 and v11',
     wire: 'GET /api/trpc/health,user.byId,team.list?batch=1',
     text: 'Batched and single requests, streamed batches, queries, mutations and error envelopes. superjson Dates, Maps, Sets and BigInts show as values.',
   },
@@ -28,7 +28,7 @@ const manifestHead = `{
   "manifest_version": 3,
   "name": "RPC Devtools",
   "description": "Decode tRPC, gRPC-web and Connect …",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "icons": { "16": "icon/16.png", … },
 `;
 

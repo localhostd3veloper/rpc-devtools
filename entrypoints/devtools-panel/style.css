@@ -72,14 +72,43 @@ body {
 
 .toolbar {
   display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 8px;
+  gap: 4px 12px;
+  min-height: 30px;
+  padding: 4px 8px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
+}
+
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.toolbar-group.filters {
+  flex: 1 1 300px;
+}
+
+.toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.toolbar-group.settings {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+
+.tool,
+.select {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .tool {
@@ -107,15 +136,10 @@ body {
   cursor: default;
 }
 
-.sep {
-  width: 1px;
-  height: 16px;
-  background: var(--line);
-}
-
 .filter {
-  flex: 0 1 220px;
-  min-width: 80px;
+  flex: 1 1 140px;
+  max-width: 260px;
+  min-width: 100px;
   height: 22px;
   padding: 0 6px;
   font: inherit;
@@ -452,8 +476,7 @@ tbody tr.batch-start td {
 
 @media (max-width: 640px) {
   .filter {
-    width: auto;
-    flex: 1;
+    max-width: none;
   }
 }
 
@@ -848,4 +871,38 @@ tr.failed .cell-sub {
   padding: 3px 4px 3px 10px;
   background: var(--blue-soft);
   border-bottom: 1px solid var(--line);
+}
+
+.replay-editor {
+  display: grid;
+  flex-basis: 100%;
+  gap: 6px;
+}
+
+.replay-editor textarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 6px;
+  font: 11px/1.5 var(--mono);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.replay-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.tool.primary {
+  color: var(--blue);
+  border-color: var(--line);
+}
+
+.replay-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
 }

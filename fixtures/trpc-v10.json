@@ -1,0 +1,39 @@
+{
+  "batch-3-queries": {
+    "method": "GET",
+    "url": "http://localhost:3000/greet,user.byId,ping?batch=1&input=%7B%220%22%3A%7B%22name%22%3A%22Ada%22%7D%2C%221%22%3A7%7D",
+    "responseBody": "[{\"result\":{\"data\":\"hi Ada\"}},{\"result\":{\"data\":{\"id\":7,\"name\":\"Ada\"}}},{\"result\":{\"data\":\"pong\"}}]"
+  },
+  "batch-with-error": {
+    "method": "GET",
+    "url": "http://localhost:3000/greet,fail?batch=1&input=%7B%220%22%3A%7B%22name%22%3A%22Ada%22%7D%7D",
+    "responseBody": "[{\"result\":{\"data\":\"hi Ada\"}},{\"error\":{\"message\":\"no such thing\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"fail\"}}}]"
+  },
+  "batch-mutation": {
+    "method": "POST",
+    "url": "http://localhost:3000/add?batch=1",
+    "requestBody": "{\"0\":{\"a\":2,\"b\":3}}",
+    "responseBody": "[{\"result\":{\"data\":5}}]"
+  },
+  "single-query": {
+    "method": "GET",
+    "url": "http://localhost:3000/greet?input=%7B%22name%22%3A%22Ada%22%7D",
+    "responseBody": "{\"result\":{\"data\":\"hi Ada\"}}"
+  },
+  "single-mutation": {
+    "method": "POST",
+    "url": "http://localhost:3000/add",
+    "requestBody": "{\"a\":2,\"b\":3}",
+    "responseBody": "{\"result\":{\"data\":5}}"
+  },
+  "single-error": {
+    "method": "GET",
+    "url": "http://localhost:3000/fail",
+    "responseBody": "{\"error\":{\"message\":\"no such thing\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"fail\"}}}"
+  },
+  "stream-batch": {
+    "method": "GET",
+    "url": "http://localhost:3000/greet,fail,user.byId?batch=1&input=%7B%220%22%3A%7B%22name%22%3A%22Ada%22%7D%2C%222%22%3A7%7D",
+    "responseBody": "{\"1\":{\"error\":{\"message\":\"no such thing\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"fail\"}}}\n,\"0\":{\"result\":{\"data\":\"hi Ada\"}}\n,\"2\":{\"result\":{\"data\":{\"id\":7,\"name\":\"Ada\"}}}\n}"
+  }
+}

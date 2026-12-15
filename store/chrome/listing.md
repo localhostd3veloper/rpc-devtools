@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-Upload `.output/rpc-devtools-1.0.0-chrome.zip` from `pnpm zip`. The summary under the name comes from the manifest description: "Decode tRPC, gRPC-web and Connect traffic in DevTools".
+Upload `.output/rpc-devtools-<version>-chrome.zip` from `pnpm zip`. The summary under the name comes from the manifest description: "Decode tRPC, gRPC-web and Connect traffic in DevTools".
 
 ## Store listing tab
 
@@ -21,7 +21,7 @@ RPC Devtools adds an RPC tab to DevTools that decodes the tRPC, gRPC-web and Con
 The Network tab shows a tRPC batch as one request with a percent-encoded URL, and a gRPC-web call as binary. The RPC tab gives each call its own row, with its decoded input, output and error.
 
 What it reads
-• tRPC v11: batched and single requests, queries, mutations and error envelopes. Batches split into one row per procedure, and superjson Dates, Maps, Sets and BigInts show as values.
+• tRPC v10 and v11: batched and single requests, queries, mutations and error envelopes. Batches split into one row per procedure, and superjson Dates, Maps, Sets and BigInts show as values.
 • Connect: unary calls in JSON, binary and GET form, server streams, and errors with their code, message and details.
 • gRPC-web: binary, text and JSON modes, unary calls and server streams. A call that fails behind an HTTP 200 shows as an error, with the status from its trailers.
 
@@ -32,7 +32,8 @@ Working with a call
 • Copy it as cURL, as JSON, or as a short summary to paste into an AI chat or an issue.
 • Passwords, tokens, cookies and JWT-shaped values stay masked until you choose to show them, in copies too.
 • Pin a call to compare it with another.
-• Open a HAR file to read calls recorded earlier.
+• Open a HAR file to read calls recorded earlier, or save the calls you captured to one.
+• Send a call again from the page, or change its input first.
 • Filter by procedure, protocol or status. The theme follows DevTools, or you can pick light or dark.
 
 Limits
