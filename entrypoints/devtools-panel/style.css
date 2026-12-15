@@ -760,3 +760,58 @@ button.tag:hover {
     transition: none;
   }
 }
+
+tr[data-pinned] td.name {
+  box-shadow: inset 2px 0 var(--violet);
+}
+
+button.link {
+  padding: 0;
+  font: inherit;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.changes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.changes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+
+.changes code {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.change-path {
+  color: var(--j-key);
+}
+
+.change-before {
+  color: var(--bad);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--bad) 50%, transparent);
+}
+
+.change-after {
+  color: var(--teal);
+}
+
+.change-none {
+  color: var(--text-muted);
+}

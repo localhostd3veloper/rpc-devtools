@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { toCurl } from '@/lib/curl';
+import { diff } from '@/lib/diff';
 import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
@@ -94,6 +95,43 @@ const PHASES = [
   ['receive', 'Download'],
 ] as const;
 
+const comparable = ({ call, req, httpStatus }: Row) =>
+  call ? { input: call.input, ...(call.error ? { error: call.error } : { output: call.output }) } : { status: httpStatus, requestBody: req.requestBody, responseBody: req.responseBody };
+
+const preview = (v: unknown) => {
+  if (v === undefined) return '(none)';
+  const text = JSON.stringify(v);
+  return text.length > 120 ? `${text.slice(0, 119)}…` : text;
+};
+
+function Compare({ pinned, row, reveal, onShow }: { pinned: Row; row: Row; reveal: boolean; onShow: () => void }) {
+  const shown = (r: Row) => (reveal ? comparable(r) : redact(comparable(r)));
+  const changes = diff(shown(pinned), shown(row));
+  return (
+    <>
+      <h3>
+        Compared with pinned{' '}
+        <button type="button" className="link" onClick={onShow} title="Show the pinned call">
+          {nameOf(pinned)}
+        </button>
+      </h3>
+      {changes.length ? (
+        <ul className="changes">
+          {changes.slice(0, 200).map((c) => (
+            <li key={c.path}>
+              <code className="change-path">{c.path || '(whole value)'}</code>
+              <code className={c.before === undefined ? 'change-none' : 'change-before'}>{preview(c.before)}</code>
+              <code className={c.after === undefined ? 'change-none' : 'change-after'}>{preview(c.after)}</code>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">Same {row.call ? 'input and result' : 'status and bodies'} as the pinned call.</p>
+      )}
+    </>
+  );
+}
+
 function asJson(row: Row, reveal: boolean) {
   const { call, req } = row;
   const value = call
@@ -152,6 +190,7 @@ function forAi(row: Row, reveal: boolean) {
 export default function App() {
   const [rows, setRows] = useState<Row[]>([]);
   const [selectedId, setSelectedId] = useState<number>();
+  const [pinnedId, setPinnedId] = useState<number>();
   const [filter, setFilter] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [protocol, setProtocol] = useState<Call['protocol'] | ''>('');
@@ -246,6 +285,7 @@ export default function App() {
   }, [rows, filter, showAll, protocol, status]);
 
   const selected = visible.find((r) => r.id === selectedId);
+  const pinned = rows.find((r) => r.id === pinnedId);
   const callCount = rows.filter((r) => r.call).length;
 
   const select = (row: Row | undefined) => {
@@ -443,6 +483,7 @@ export default function App() {
                     key={r.id}
                     data-id={r.id}
                     aria-selected={r.id === selectedId}
+                    data-pinned={r.id === pinnedId || undefined}
                     className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
                     onClick={() => setSelectedId(r.id)}
                   >
@@ -495,6 +536,9 @@ export default function App() {
                 onRaw={setRaw}
                 onClose={() => setSelectedId(undefined)}
                 onSchemas={() => setSchemasOpen(true)}
+                pinned={pinned}
+                onPin={() => setPinnedId(pinnedId === selected.id ? undefined : selected.id)}
+                onShowPinned={() => select(pinned)}
               />
             </section>
           </>
@@ -541,9 +585,20 @@ const InferredTag = ({ onClick }: { onClick: () => void }) => (
   </button>
 );
 
-type DetailProps = { row: Row; reveal: boolean; raw: boolean; onRaw: (raw: boolean) => void; onClose: () => void; onSchemas: () => void };
+type DetailProps = {
+  row: Row;
+  reveal: boolean;
+  raw: boolean;
+  onRaw: (raw: boolean) => void;
+  onClose: () => void;
+  onSchemas: () => void;
+  pinned?: Row;
+  onPin: () => void;
+  onShowPinned: () => void;
+};
 
-function Detail({ row, reveal, raw, onRaw, onClose, onSchemas }: DetailProps) {
+function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, onShowPinned }: DetailProps) {
+  const isPinned = pinned?.id === row.id;
   const { call, req } = row;
   const query = [...new URL(req.url).searchParams];
   const [copied, setCopied] = useState('');
@@ -604,6 +659,16 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas }: DetailProps) {
               </button>
             ))}
           </div>
+          <div className="segmented">
+            <button
+              type="button"
+              aria-pressed={isPinned}
+              onClick={onPin}
+              title={isPinned ? 'Stop comparing against this call' : 'Pin this call, then select another to see what changed'}
+            >
+              {isPinned ? 'Pinned' : 'Pin'}
+            </button>
+          </div>
         </div>
         <p className="meta">
           <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>
@@ -621,6 +686,7 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas }: DetailProps) {
           {shortUrl(row, reveal)}
         </p>
       </div>
+      {pinned && !isPinned && <Compare pinned={pinned} row={row} reveal={reveal} onShow={onShowPinned} />}
       {call && !raw ? (
         <>
           <h3>Input{call.inferred && <InferredTag onClick={onSchemas} />}</h3>
