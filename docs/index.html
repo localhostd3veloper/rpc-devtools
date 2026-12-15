@@ -5,10 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RPC Devtools: tRPC, gRPC-web and Connect calls, decoded in DevTools</title>
     <meta name="description" content="A browser DevTools panel that decodes tRPC, gRPC-web and Connect traffic. Batches split per procedure, superjson unwrapped, protobuf read with or without a schema." />
+    <meta property="og:type" content="website" />
     <meta property="og:title" content="RPC Devtools" />
     <meta property="og:description" content="tRPC, gRPC-web and Connect calls, decoded in DevTools." />
-    <meta property="og:image" content="screenshots/trpc-batch-dark.png" />
-    <meta name="color-scheme" content="light dark" />
+    <meta property="og:image" content="og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0e0f11" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="preload" href="fonts/Manrope-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       @font-face {
@@ -24,39 +30,30 @@
         font-display: swap;
       }
       :root {
-        --bg: #fafafa;
-        --surface: #f1f1f3;
-        --line: #e2e2e6;
-        --text: #18181b;
-        --muted: #55555e;
-        --accent: #1d4ed8;
-        --accent-text: #fafafa;
-        --shadow: 0 1px 2px rgb(24 24 27 / 0.06), 0 12px 32px -12px rgb(24 24 27 / 0.18);
+        --ink: #0e0f11;
+        --graphite: #1b1c1f;
+        --line: #2a2b2f;
+        --bone: #ece9e2;
+        --muted: #a19e97;
+        --ash: #8a8780;
+        --signal: #ff5b2e;
         --sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
         --radius: 10px;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #111113;
-          --surface: #1a1a1d;
-          --line: #2c2c31;
-          --text: #ececef;
-          --muted: #a1a1aa;
-          --accent: #8fb0fa;
-          --accent-text: #111113;
-          --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
-        }
       }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        background: var(--bg);
-        color: var(--text);
+        background: var(--ink);
+        color: var(--bone);
         font: 16px/1.6 var(--sans);
         -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: var(--signal);
+        color: var(--ink);
       }
       a {
         color: inherit;
@@ -75,16 +72,20 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 64px;
+        height: 72px;
       }
       .brand {
-        font-weight: 650;
-        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: -0.02em;
         text-decoration: none;
       }
       .links {
         display: flex;
-        gap: 24px;
+        gap: 28px;
         font-size: 15px;
       }
       .links a {
@@ -92,29 +93,30 @@
         text-decoration: none;
       }
       .links a:hover {
-        color: var(--text);
+        color: var(--bone);
       }
       h1,
       h2,
       h3 {
         margin: 0;
-        letter-spacing: -0.025em;
-        line-height: 1.1;
+        line-height: 1.08;
         text-wrap: balance;
       }
       h1 {
-        font-size: clamp(36px, 5.2vw, 60px);
+        font-size: clamp(38px, 5.6vw, 68px);
         font-weight: 700;
-        max-width: 17ch;
+        letter-spacing: -0.045em;
+        max-width: 16ch;
       }
       h2 {
-        font-size: clamp(26px, 3.2vw, 36px);
-        font-weight: 650;
+        font-size: clamp(28px, 3.4vw, 40px);
+        font-weight: 700;
+        letter-spacing: -0.035em;
       }
       h3 {
         font-size: 18px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
+        font-weight: 650;
+        letter-spacing: -0.015em;
       }
       p {
         margin: 0;
@@ -123,7 +125,8 @@
         text-wrap: pretty;
       }
       code {
-        font: 0.92em var(--mono);
+        font: 0.9em var(--mono);
+        color: var(--bone);
       }
       .reads > *,
       .split > *,
@@ -135,10 +138,25 @@
         overflow-wrap: anywhere;
       }
       .hero {
-        margin-top: 64px;
+        margin-top: 72px;
+      }
+      .wire {
+        font: 13px/1.6 var(--mono);
+        letter-spacing: 0.04em;
+        color: var(--ash);
+        margin-bottom: 28px;
+        max-width: none;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .wire .head {
+        color: var(--signal);
+      }
+      .wire .name {
+        color: var(--bone);
       }
       .lede {
-        margin-top: 20px;
+        margin-top: 24px;
         font-size: 19px;
         max-width: 50ch;
       }
@@ -146,53 +164,53 @@
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
-        margin-top: 32px;
+        margin-top: 36px;
       }
       .btn {
         display: inline-flex;
         align-items: center;
-        height: 44px;
-        padding: 0 20px;
-        border-radius: var(--radius);
+        height: 46px;
+        padding: 0 22px;
+        border-radius: 8px;
         border: 1px solid var(--line);
-        font-weight: 550;
+        font-weight: 600;
         font-size: 15px;
         text-decoration: none;
         white-space: nowrap;
         transition: transform 0.15s, background-color 0.15s, border-color 0.15s;
       }
       .btn:hover {
-        border-color: var(--muted);
+        border-color: var(--ash);
       }
       .btn:active {
         transform: translateY(1px);
       }
       .btn.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--accent-text);
+        background: var(--signal);
+        border-color: var(--signal);
+        color: var(--ink);
       }
       .btn.primary:hover {
-        filter: brightness(1.08);
+        background: #ff7148;
+        border-color: #ff7148;
       }
       a:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--signal);
         outline-offset: 3px;
         border-radius: 4px;
       }
       .shot {
-        display: block;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         overflow: hidden;
-        box-shadow: var(--shadow);
-        background: var(--surface);
+        background: var(--graphite);
+        box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8);
       }
       .hero .shot {
-        margin-top: 56px;
+        margin-top: 64px;
       }
       section {
-        margin-top: 128px;
+        margin-top: 140px;
       }
       .reads {
         display: grid;
@@ -208,9 +226,10 @@
         grid-template-columns: 140px 1fr;
         gap: 24px;
         padding: 24px 0;
+        border-bottom: 1px solid var(--line);
       }
       .reads dt {
-        font-weight: 600;
+        font: 500 15px/1.6 var(--mono);
       }
       .reads dd {
         margin: 0;
@@ -225,8 +244,14 @@
       .split p {
         margin-top: 16px;
       }
-      .bento-head {
-        max-width: 640px;
+      .tag {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgb(255 91 46 / 0.14);
+        color: var(--signal);
+        font: 13px var(--mono);
       }
       .bento {
         display: grid;
@@ -238,7 +263,7 @@
       .cell {
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        background: var(--surface);
+        background: var(--graphite);
         padding: 24px;
       }
       .cell p {
@@ -256,7 +281,7 @@
       .cell.feature .text {
         padding: 0 24px 24px;
       }
-      .cell.feature picture {
+      .cell.feature .pic {
         flex: 1;
         min-height: 220px;
         border-bottom: 1px solid var(--line);
@@ -270,56 +295,79 @@
         margin: 16px 0 0;
         padding: 14px 16px;
         border-radius: 8px;
-        background: var(--bg);
+        background: var(--ink);
         border: 1px solid var(--line);
         font: 12.5px/1.55 var(--mono);
-        color: var(--text);
+        color: var(--bone);
         overflow-x: auto;
+      }
+      .band {
+        background: var(--bone);
+        color: var(--ink);
+        padding: 112px 0;
+      }
+      .band li {
+        color: #57544d;
+      }
+      .band code,
+      .band strong {
+        color: var(--ink);
       }
       .limits ul {
         list-style: none;
-        margin: 32px 0 0;
+        margin: 40px 0 0;
         padding: 0;
         display: grid;
-        gap: 20px;
-        max-width: 760px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
       }
       .limits li {
-        padding-left: 20px;
-        border-left: 2px solid var(--line);
-        color: var(--muted);
+        padding-top: 20px;
+        border-top: 2px solid var(--ink);
       }
       .limits li strong {
-        color: var(--text);
-        font-weight: 600;
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 650;
       }
       .install {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 56px;
-        margin-bottom: 128px;
+        margin-bottom: 140px;
       }
       .install ol {
-        margin: 24px 0 0;
+        margin: 20px 0 0;
         padding-left: 20px;
         color: var(--muted);
         display: grid;
         gap: 8px;
       }
-      .install h3 {
-        margin-top: 32px;
+      .install li::marker {
+        font-family: var(--mono);
+        color: var(--signal);
       }
-      .install .ctas {
-        margin-top: 32px;
+      .install h3 {
+        margin-top: 36px;
       }
       .privacy {
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        padding: 28px;
+        background: var(--graphite);
+        padding: 32px;
         align-self: start;
       }
       .privacy p + p {
         margin-top: 12px;
+      }
+      .perm {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--ink);
+        font: 13px var(--mono);
       }
       footer {
         border-top: 1px solid var(--line);
@@ -330,22 +378,32 @@
       footer .wrap {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         gap: 16px;
         flex-wrap: wrap;
       }
+      footer span {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
       @media (max-width: 767px) {
         .hero {
-          margin-top: 32px;
+          margin-top: 40px;
         }
         .hero .shot {
           margin-top: 40px;
         }
         section {
-          margin-top: 80px;
+          margin-top: 88px;
+        }
+        .band {
+          padding: 72px 0;
         }
         .reads,
         .split,
-        .install {
+        .install,
+        .limits ul {
           grid-template-columns: 1fr;
           gap: 32px;
         }
@@ -360,7 +418,7 @@
           grid-row: auto;
         }
         .install {
-          margin-bottom: 80px;
+          margin-bottom: 88px;
         }
         .links a:not(.keep) {
           display: none;
@@ -374,9 +432,16 @@
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="mark" viewBox="0 0 32 32">
+        <g fill="#ff5b2e"><rect x="10" y="4" width="4" height="4" /><rect x="6" y="8" width="4" height="6" /><rect x="2" y="14" width="4" height="4" /><rect x="6" y="18" width="4" height="6" /><rect x="10" y="24" width="4" height="4" /></g>
+        <path d="M19 6h.5a3 3 0 0 1 3 3v3.5a3.5 3.5 0 0 0 3.5 3.5a3.5 3.5 0 0 0-3.5 3.5V23a3 3 0 0 1-3 3H19" stroke="#ece9e2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+      </symbol>
+    </svg>
+
     <header class="wrap">
       <nav>
-        <a class="brand" href="./">RPC Devtools</a>
+        <a class="brand" href="./"><svg width="26" height="26" aria-hidden="true"><use href="#mark" /></svg>RPC Devtools</a>
         <div class="links">
           <a href="#limits">Limits</a>
           <a href="#install">Install</a>
@@ -387,18 +452,18 @@
 
     <main>
       <div class="wrap hero">
+        <p class="wire" aria-hidden="true"><span class="head">00 00 00 00 0b</span> 0a 09 <span class="name">74 65 61 6d 2e 6c 69 73 74</span> 12 04 08 01 10 14 &nbsp;→&nbsp; <span class="name">team.list</span></p>
         <h1>tRPC, gRPC-web and Connect calls, decoded in DevTools</h1>
         <p class="lede">
-          Batches split into one row per procedure, superjson unwrapped, protobuf read without a schema. Your app stays as it is.
+          Batches split into one row per procedure, superjson unwrapped, protobuf read with or without a schema. Your app stays as it is.
         </p>
         <div class="ctas">
           <a class="btn primary" href="https://github.com/localhostd3veloper/rpc-devtools/releases/latest">Download</a>
           <a class="btn" href="https://github.com/localhostd3veloper/rpc-devtools">Source on GitHub</a>
         </div>
-        <picture class="shot">
-          <source srcset="screenshots/trpc-batch-dark.png" media="(prefers-color-scheme: dark)" />
-          <img src="screenshots/trpc-batch-light.png" width="2560" height="1240" alt="The RPC panel listing tRPC, Connect and gRPC-web calls, with the team.list procedure from a three-call batch open and its superjson output decoded." />
-        </picture>
+        <div class="shot">
+          <img src="screenshots/trpc-batch-dark.png" width="2560" height="1240" alt="The RPC panel listing tRPC, Connect and gRPC-web calls, with the team.list procedure from a three-call batch open and its superjson output decoded." />
+        </div>
       </div>
 
       <section class="wrap reads">
@@ -420,10 +485,9 @@
       </section>
 
       <section class="wrap split">
-        <picture class="shot">
-          <source srcset="screenshots/connect-inferred-dark.png" media="(prefers-color-scheme: dark)" />
-          <img src="screenshots/connect-inferred-light.png" width="2560" height="1440" loading="lazy" alt="A binary Connect GetUser call decoded without a schema: numbered fields holding strings, a repeated string, packed numbers, a nested address, a double and bytes." />
-        </picture>
+        <div class="shot">
+          <img src="screenshots/connect-inferred-dark.png" width="2560" height="1440" loading="lazy" alt="A binary Connect GetUser call decoded without a schema: numbered fields holding strings, a repeated string, packed numbers, a nested address, a double and bytes." />
+        </div>
         <div>
           <h2>Protobuf with or without a <code>.proto</code> file</h2>
           <p>
@@ -432,19 +496,17 @@
           <p>
             Drop in your <code>.proto</code> files or a <code>buf build</code> descriptor set and the same call shows field names, enums and timestamps. Standard <code>google.rpc</code> error details are named out of the box.
           </p>
+          <span class="tag">inferred</span>
         </div>
       </section>
 
       <section class="wrap">
-        <div class="bento-head">
-          <h2>Take a call with you</h2>
-        </div>
+        <h2>Take a call with you</h2>
         <div class="bento">
           <div class="cell feature">
-            <picture>
-              <source srcset="screenshots/grpc-web-error-dark.png" media="(prefers-color-scheme: dark)" />
-              <img src="screenshots/grpc-web-error-light.png" width="2560" height="1040" loading="lazy" alt="A gRPC-web GetUser call that returned HTTP 200 with a NOT_FOUND status in its trailers, shown as an error with its timing." />
-            </picture>
+            <div class="pic">
+              <img src="screenshots/grpc-web-error-dark.png" width="2560" height="1040" loading="lazy" alt="A gRPC-web GetUser call that returned HTTP 200 with a NOT_FOUND status in its trailers, shown as an error with its timing." />
+            </div>
             <div class="text">
               <h3>Errors look like errors</h3>
               <p>A gRPC-web call can fail behind an HTTP 200. The panel reads the status from the trailers and marks the row.</p>
@@ -468,13 +530,15 @@
         </div>
       </section>
 
-      <section class="wrap limits" id="limits">
-        <h2>What it can't do yet</h2>
-        <ul>
-          <li><strong>Outputs of streamed tRPC batches.</strong> <code>httpBatchStreamLink</code> cancels its request once the last result arrives, and Chrome then drops the body. You still get each procedure and its input. Switch to <code>httpBatchLink</code> while you debug.</li>
-          <li><strong>Live streams.</strong> DevTools hands a request to extensions only once it finishes, so streams appear at the end. Subscriptions over SSE or WebSockets aren't shown.</li>
-          <li><strong>Schemas from the server.</strong> gRPC reflection can't run over gRPC-web, so schemas come from files you add.</li>
-        </ul>
+      <section class="band" id="limits">
+        <div class="wrap limits">
+          <h2>What it can't do yet</h2>
+          <ul>
+            <li><strong>Outputs of streamed tRPC batches</strong> <code>httpBatchStreamLink</code> cancels its request once the last result arrives, and Chrome then drops the body. You still get each procedure and its input. Switch to <code>httpBatchLink</code> while you debug.</li>
+            <li><strong>Live streams</strong> DevTools hands a request to extensions only once it finishes, so streams appear at the end. Subscriptions over SSE or WebSockets aren't shown.</li>
+            <li><strong>Schemas from the server</strong> gRPC reflection can't run over gRPC-web, so schemas come from files you add.</li>
+          </ul>
+        </div>
       </section>
 
       <section class="wrap install" id="install">
@@ -498,7 +562,8 @@
         </div>
         <div class="privacy">
           <h3>What it can see</h3>
-          <p style="margin-top: 12px">The extension asks for one permission, <code>devtools_page</code>. It has no host permissions, no content scripts and no telemetry.</p>
+          <span class="perm">"devtools_page": "devtools.html"</span>
+          <p style="margin-top: 20px">That line in the manifest is all it asks for. It has no host permissions, no content scripts and no telemetry.</p>
           <p>It reads requests only while its DevTools window is open, and nothing leaves your browser.</p>
         </div>
       </section>
@@ -506,7 +571,7 @@
 
     <footer>
       <div class="wrap">
-        <span>MIT licensed</span>
+        <span><svg width="18" height="18" aria-hidden="true"><use href="#mark" /></svg>MIT licensed</span>
         <a href="https://github.com/localhostd3veloper/rpc-devtools">github.com/localhostd3veloper/rpc-devtools</a>
       </div>
     </footer>
