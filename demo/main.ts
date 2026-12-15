@@ -1,10 +1,13 @@
+/// <reference types="vite/client" />
 import { createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport, createGrpcWebTransport } from '@connectrpc/connect-web';
 import { createTRPCClient, httpBatchLink, httpBatchStreamLink, httpLink } from '@trpc/client';
 import superjson from 'superjson';
-import { UserService } from './connect-service.ts';
+import { buildRegistry } from '../lib/schema.ts';
+import demoProto from './demo.proto?raw';
 import type { AppRouter } from './trpc-router.ts';
 
+const UserService = buildRegistry([{ name: 'demo.proto', text: demoProto }]).registry.getService('demo.v1.UserService')!;
 const url = `${location.origin}/api/trpc`;
 const batch = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url, transformer: superjson })] });
 const stream = createTRPCClient<AppRouter>({ links: [httpBatchStreamLink({ url, transformer: superjson })] });
@@ -22,6 +25,13 @@ const connectGet = users(createConnectTransport({ baseUrl, useHttpGet: true }));
 const grpcWebBinary = users(createGrpcWebTransport({ baseUrl }));
 const grpcWebJson = users(createGrpcWebTransport({ baseUrl, useBinaryFormat: false }));
 
+const reportForm = () => {
+  const form = new FormData();
+  form.append('title', 'Quarterly report');
+  form.append('file', new File(['name,total\nada,3\n'], 'report.csv', { type: 'text/csv' }));
+  return form;
+};
+
 const drain = async (items: AsyncIterable<unknown>) => {
   for await (const _ of items);
 };
@@ -36,6 +46,8 @@ const groups: [string, [string, () => Promise<unknown>][]][] = [
       ['Mutation', () => single.post.add.mutate({ channelId: 'design-review', text: 'Batches split into rows now' })],
       ['NOT_FOUND in a batch', () => Promise.allSettled([batch.user.byId.query({ id: 1 }), batch.user.byId.query({ id: 404 })])],
       ['Login that fails (password masked)', () => single.auth.login.mutate({ email: 'ada@example.com', password: 'correct-horse-battery' })],
+      ['FormData upload', () => single.upload.form.mutate(reportForm())],
+      ['Binary upload (octet-stream)', () => single.upload.bytes.mutate(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]))],
     ],
   ],
   [
