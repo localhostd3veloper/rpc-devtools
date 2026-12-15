@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { toCurl } from '@/lib/curl';
@@ -26,6 +26,7 @@ type Row = {
 
 const SPLIT_KEY = 'rpc-devtools:split';
 const PRESERVE_KEY = 'rpc-devtools:preserve';
+const BIG_ROWS_KEY = 'rpc-devtools:big-rows';
 const WIDTHS_KEY = 'rpc-devtools:columns';
 const SCHEMAS_KEY = 'rpc-devtools:schemas';
 const HEADERS = ['Name', 'Status', 'Type', 'Batch', 'Time'];
@@ -69,6 +70,18 @@ function useMedia(query: string) {
   }, [query]);
   return matches;
 }
+
+const Cell = ({ main, sub, big }: { main: ReactNode; sub?: ReactNode; big: boolean }) =>
+  big ? (
+    <>
+      <span className="cell-main">{main}</span>
+      <span className="cell-sub">{sub ?? '\u00a0'}</span>
+    </>
+  ) : (
+    main
+  );
+
+const ms = (n: number) => `${n < 10 ? n.toFixed(1) : Math.round(n)} ms`;
 
 const PROTOCOL: Record<Call['protocol'], { label: string; unit: string }> = {
   trpc: { label: 'tRPC', unit: 'procedure' },
@@ -143,23 +156,23 @@ function asJson(row: Row, reveal: boolean) {
 function Timing({ timings }: { timings: Timings }) {
   let offset = 0;
   const phases = PHASES.map(([key, label]) => {
-    const ms = Math.max(0, timings[key] ?? 0);
+    const duration = Math.max(0, timings[key] ?? 0);
     const start = offset;
-    offset += ms;
-    return [label, ms, start] as const;
-  }).filter(([, ms]) => ms > 0);
+    offset += duration;
+    return [label, duration, start] as const;
+  }).filter(([, duration]) => duration > 0);
   if (!phases.length) return null;
   return (
     <>
       <h3>Timing</h3>
       <div className="timing">
-        {phases.map(([label, ms, start]) => (
+        {phases.map(([label, duration, start]) => (
           <Fragment key={label}>
             <span className="timing-label">{label}</span>
             <span className="timing-track">
-              <span className={`timing-bar ${label === 'Waiting for server' ? 'wait' : ''}`} style={{ left: `${(start / offset) * 100}%`, width: `${Math.max(1, (ms / offset) * 100)}%` }} />
+              <span className={`timing-bar ${label === 'Waiting for server' ? 'wait' : ''}`} style={{ left: `${(start / offset) * 100}%`, width: `${Math.max(1, (duration / offset) * 100)}%` }} />
             </span>
-            <span className="timing-ms">{ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms</span>
+            <span className="timing-ms">{ms(duration)}</span>
           </Fragment>
         ))}
       </div>
@@ -199,6 +212,7 @@ export default function App() {
   const [theme, setTheme] = useState(savedTheme);
   const [raw, setRaw] = useState(false);
   const [preserve, setPreserve] = useState(() => localStorage.getItem(PRESERVE_KEY) === '1');
+  const [bigRows, setBigRows] = useState(() => localStorage.getItem(BIG_ROWS_KEY) === '1');
   const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || DEFAULT_SPLIT));
   const stacked = useMedia(STACK_QUERY);
   const listRef = useRef<HTMLDivElement>(null);
@@ -412,6 +426,17 @@ export default function App() {
           />
           Preserve log
         </label>
+        <label className="check" title="Show a second line per call with the URL, HTTP status, method and time spent waiting for the server, like Big request rows in the Network panel">
+          <input
+            type="checkbox"
+            checked={bigRows}
+            onChange={(e) => {
+              setBigRows(e.target.checked);
+              localStorage.setItem(BIG_ROWS_KEY, e.target.checked ? '1' : '0');
+            }}
+          />
+          Big rows
+        </label>
         <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
           <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
           Show secrets
@@ -444,7 +469,7 @@ export default function App() {
       >
         <div className="list" ref={listRef} tabIndex={0} onKeyDown={onListKey} aria-label="Captured calls">
           {visible.length ? (
-            <table ref={tableRef} style={widthVars(widths)}>
+            <table ref={tableRef} style={widthVars(widths)} className={bigRows ? 'big' : undefined}>
               <colgroup>
                 <col />
                 <col className="w-status" />
@@ -488,12 +513,22 @@ export default function App() {
                     onClick={() => setSelectedId(r.id)}
                   >
                     <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
-                      {nameOf(r)}
+                      <Cell big={bigRows} main={nameOf(r)} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
                     </td>
-                    <td title={statusOf(r)}>{statusOf(r)}</td>
-                    <td>{r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}</td>
-                    <td className="muted">{r.batch && `${r.batch.index + 1} of ${r.batch.size}`}</td>
-                    <td className="num muted">{Math.round(r.time)} ms</td>
+                    <td title={statusOf(r)}>
+                      <Cell big={bigRows} main={statusOf(r)} sub={`HTTP ${r.httpStatus}`} />
+                    </td>
+                    <td>
+                      <Cell
+                        big={bigRows}
+                        main={r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}
+                        sub={r.call ? r.req.method : undefined}
+                      />
+                    </td>
+                    <td className="muted">{r.batch && <Cell big={bigRows} main={`${r.batch.index + 1} of ${r.batch.size}`} />}</td>
+                    <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
+                      <Cell big={bigRows} main={`${Math.round(r.time)} ms`} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

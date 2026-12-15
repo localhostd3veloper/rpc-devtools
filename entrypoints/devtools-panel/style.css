@@ -815,3 +815,26 @@ button.link {
 .change-none {
   color: var(--text-muted);
 }
+
+table.big td {
+  height: 38px;
+  line-height: 1.35;
+}
+
+.cell-main,
+.cell-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-sub {
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+tr.failed .cell-sub {
+  color: inherit;
+  opacity: 0.72;
+}
