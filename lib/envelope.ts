@@ -20,6 +20,12 @@ export function base64(s: string): Uint8Array | null {
   }
 }
 
+export function toBase64(bytes: Uint8Array) {
+  let binary = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
+
 export function hex(bytes: Uint8Array) {
   const shown = [...bytes.subarray(0, MAX_HEX_BYTES)].map((b) => b.toString(16).padStart(2, '0')).join(' ');
   return bytes.length > MAX_HEX_BYTES ? `${shown} … ${bytes.length - MAX_HEX_BYTES} more bytes` : shown;

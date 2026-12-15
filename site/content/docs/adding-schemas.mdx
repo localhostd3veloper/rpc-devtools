@@ -12,7 +12,8 @@ Without a schema, binary messages still decode from the wire format. Field numbe
 Open **Schemas** in the toolbar and add one of these:
 
 - your `.proto` files, every file a service imports in one go,
-- one descriptor set.
+- one descriptor set,
+- a module from the Buf Schema Registry.
 
 Calls to those services then show field names, enum names and timestamps, in the JSON shape Connect's JSON mode uses.
 
@@ -28,6 +29,22 @@ protoc --include_imports --descriptor_set_out=schema.binpb your/service.proto
 
 The well-known `google/protobuf` types are built in, so you don't need to add them.
 
+## From the Buf Schema Registry
+
+Under **From the Buf Schema Registry**, enter a module and choose **Fetch**. The panel accepts:
+
+| Form | Example |
+| ---- | ------- |
+| Module | `buf.build/acme/petapis` or `acme/petapis` |
+| A label or commit | `buf.build/acme/petapis:v1.2.0` |
+| A link from buf.build | `https://buf.build/acme/petapis/tree/main` |
+
+The registry sends the module's files with everything they import, so one fetch is enough. Fetch the module again to update it.
+
+The first fetch asks for access to buf.build. For a private module, paste a token from [buf.build/settings/user](https://buf.build/settings/user). The token is sent with that one request and isn't saved.
+
+Modules hosted on a private Buf instance can't be fetched yet. Export a descriptor set with `buf build` and add it as a file instead.
+
 ## Where schemas are kept
 
-Schemas stay in the panel's local storage and never leave the browser. They also apply to calls you [open from a HAR file](/docs/opening-har-files).
+Schemas stay in the panel's local storage. They also apply to calls you [open from a HAR file](/docs/opening-har-files).

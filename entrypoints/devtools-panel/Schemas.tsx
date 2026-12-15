@@ -1,17 +1,13 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { browser } from 'wxt/browser';
+import { BSR_ORIGIN, fetchModule, parseModule } from '@/lib/bsr';
+import { toBase64 } from '@/lib/envelope';
 import type { SchemaSource } from '@/lib/schema';
 
 const ACCEPT = '.proto,.binpb,.pb,.desc,.protoset';
 
-function toBase64(buffer: ArrayBuffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  return btoa(binary);
-}
-
 const readSource = async (file: File): Promise<SchemaSource> =>
-  file.name.endsWith('.proto') ? { name: file.name, text: await file.text() } : { name: file.name, base64: toBase64(await file.arrayBuffer()) };
+  file.name.endsWith('.proto') ? { name: file.name, text: await file.text() } : { name: file.name, base64: toBase64(new Uint8Array(await file.arrayBuffer())) };
 
 type Props = {
   open: boolean;
@@ -26,6 +22,36 @@ type Props = {
 export function Schemas({ open, sources, services, error, onAdd, onRemove, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [over, setOver] = useState(false);
+  const [moduleName, setModuleName] = useState('');
+  const [token, setToken] = useState('');
+  const [fetching, setFetching] = useState(false);
+  const [registryError, setRegistryError] = useState('');
+
+  const fetchFromRegistry = (e: FormEvent) => {
+    e.preventDefault();
+    const ref = parseModule(moduleName);
+    if (!ref) {
+      setRegistryError('Enter a module as buf.build/owner/module, with :label or :commit after it for a version other than the default.');
+      return;
+    }
+    setFetching(true);
+    setRegistryError('');
+    browser.permissions
+      .request({ origins: [BSR_ORIGIN] })
+      .then((granted) => {
+        if (!granted) throw new Error('The panel needs access to buf.build to fetch a module.');
+        return fetchModule(ref, token.trim());
+      })
+      .then((source) => {
+        onAdd([source]);
+        setModuleName('');
+        setToken('');
+      })
+      .catch((err: unknown) =>
+        setRegistryError(err instanceof TypeError ? `Couldn't reach buf.build. ${err.message}` : err instanceof Error ? err.message : String(err)),
+      )
+      .finally(() => setFetching(false));
+  };
 
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
@@ -77,6 +103,41 @@ export function Schemas({ open, sources, services, error, onAdd, onRemove, onClo
         <strong>Choose files</strong> or drop them here
         <span className="muted">.proto, .binpb, .pb, .desc</span>
       </label>
+      <form className="registry" onSubmit={fetchFromRegistry}>
+        <h3>From the Buf Schema Registry</h3>
+        <div className="registry-fields">
+          <input
+            type="text"
+            className="filter"
+            aria-label="Module"
+            placeholder="buf.build/owner/module"
+            spellCheck={false}
+            value={moduleName}
+            onChange={(e) => setModuleName(e.target.value)}
+          />
+          <input
+            type="password"
+            className="filter"
+            aria-label="Token for private modules"
+            placeholder="Token, for private modules"
+            autoComplete="off"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+          />
+          <button type="submit" className="tool primary" disabled={fetching || !moduleName.trim()}>
+            {fetching ? 'Fetching…' : 'Fetch'}
+          </button>
+        </div>
+        <p className="muted">
+          Fetching sends the module name, and the token if you give one, to buf.build. The browser asks for access to buf.build
+          the first time. The token is used for that request only and isn't saved. Fetch a module again to update it.
+        </p>
+        {registryError && (
+          <p className="schemas-error" role="alert">
+            {registryError}
+          </p>
+        )}
+      </form>
       {error && (
         <p className="schemas-error" role="alert">
           {error}

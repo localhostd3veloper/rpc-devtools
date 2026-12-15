@@ -26,10 +26,12 @@ The panel lives inside browser DevTools beside Elements, Console and Network, an
 
 ## Capabilities and Constraints
 
-- v1.0 (unreleased): tRPC v11 batched, single and streamed links; superjson; Connect unary JSON, binary and GET, server streams once finished; gRPC-web binary, text and JSON; schemaless protobuf; `.proto` and descriptor-set schemas; `google.rpc` error details; HAR open; pin and diff two calls; copy as AI summary, JSON or cURL; secret masking; Big rows; timing breakdown.
+- v1.0 (released 15 Dec 2026): tRPC v11 batched, single and streamed links; superjson; Connect unary JSON, binary and GET, server streams once finished; gRPC-web binary, text and JSON; schemaless protobuf; `.proto` and descriptor-set schemas; `google.rpc` error details; HAR open; pin and diff two calls; copy as AI summary, JSON or cURL; secret masking; Big rows; timing breakdown.
+- v2.0.0 (released 15 Dec 2026): send a call again from the page, edit tRPC and Connect JSON inputs before sending, save HAR files, tRPC v10 including its streamed batches, a toolbar that wraps on narrow panels.
+- v2.1.0: fetch schemas from the Buf Schema Registry (public modules, or private ones with a token that isn't saved).
 - Known limits: `httpBatchStreamLink` outputs are lost when the link cancels its request; streams appear only after they finish; no gRPC server reflection over gRPC-web.
-- Permissions: `devtools_page` only. No host permissions, no content scripts, no telemetry.
-- Planned, not shipped: live streams, replay and mocking (v2), a decoder plugin API (v3), a local native-gRPC companion (v4). Do not present these as available.
+- Permissions: `devtools_page`, plus the optional host permission `https://buf.build/*`, requested only when the user fetches a schema from the Buf Schema Registry. No content scripts, no telemetry.
+- Planned, not shipped: live streams and mocking, editing binary calls through a schema, a decoder plugin API (v3), a local native-gRPC companion (v4). Do not present these as available.
 - Out of scope by decision: a generic REST inspector, GraphQL, AI explanations of payloads, accounts or a backend, and a React Query view that needs an npm package.
 
 ## Brand Commitments

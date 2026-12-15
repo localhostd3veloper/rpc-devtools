@@ -1,0 +1,9 @@
+---
+title: 2.1.0
+description: Fetch schemas from the Buf Schema Registry.
+version: 2.1.0
+date: 2026-12-15T17:19:05Z
+---
+
+- **Schemas › From the Buf Schema Registry** fetches a module by name, such as `buf.build/acme/petapis` or `acme/petapis:v1.2.0`, with everything it imports. Private modules take a token, which is used for that request only and isn't saved. See [Adding protobuf schemas](/docs/adding-schemas#from-the-buf-schema-registry).
+- New optional permission: access to `https://buf.build`. The browser asks for it the first time you fetch a module, and never before. Captured requests still never leave your browser. See [Privacy](/docs/privacy).

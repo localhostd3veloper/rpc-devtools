@@ -41,7 +41,7 @@ Limits
 • DevTools hands requests to extensions only once they finish, so streams appear at the end. Subscriptions over SSE or WebSockets aren't shown.
 
 Privacy
-The extension asks for no permissions and has no content scripts. It reads requests only while its DevTools window is open. Schemas and settings stay in the panel's local storage, and nothing is sent anywhere.
+The extension has no content scripts and reads requests only while its DevTools window is open. Captured requests never leave the browser. The only network access is optional: when you fetch a schema from the Buf Schema Registry, the browser asks for access to buf.build, and the panel sends it the module name and your token, if you give one.
 
 Docs: https://rpc-devtools.pages.dev/docs
 Source, MIT licensed: https://github.com/localhostd3veloper/rpc-devtools
@@ -55,9 +55,13 @@ Single purpose:
 Shows the tRPC, gRPC-web and Connect calls made by the inspected page in a DevTools panel, decoded into readable inputs, outputs and errors.
 ```
 
-- Permission justifications: none. The manifest declares no permissions or host permissions, so the tab has nothing to justify.
+- Permission justification for the optional host permission `https://buf.build/*`:
+
+```text
+Requested only when the user fetches a protobuf schema from the Buf Schema Registry. The panel calls buf.build's FileDescriptorSetService with the module name the user typed, and a token for private modules if the user gives one, to decode binary gRPC-web and Connect calls with field names. buf.build does not allow cross-origin requests, so the panel needs host access to read the answer.
+```
 - Remote code: "No, I am not using remote code". All code ships in the package. The protobufjs code generator, which builds functions from strings, is replaced at build time with a stub (see `wxt.config.ts`).
-- Data usage: tick none of the data types. Requests are decoded inside the panel and never leave the browser, so nothing is collected. Tick all three certifications.
+- Data usage: captured requests are decoded inside the panel and never leave the browser. A Buf Schema Registry token the user pastes is sent to buf.build for that one request and not stored, so tick "Authentication information" to be safe, and nothing else. Tick all three certifications.
 - Privacy policy URL: https://rpc-devtools.pages.dev/docs/privacy
 
 ## Distribution tab

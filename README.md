@@ -13,7 +13,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **Connect:** unary calls in JSON, binary and GET form, and server streams once they finish. Errors show their code, message and details.
 - **gRPC-web:** binary, text and JSON modes, unary calls and server streams. The status and message come from the trailers.
 - **Protobuf without a schema:** binary messages are decoded straight from the wire format. Field numbers are real. Types are guessed (string, nested message, packed numbers, bytes and so on), and the panel labels those calls "inferred".
-- **Protobuf with a schema:** open **Schemas** and add your `.proto` files, or one descriptor set from `buf build -o schema.binpb` (or `protoc --include_imports --descriptor_set_out`). Calls to those services then show field names, enum names and timestamps, in the same JSON shape Connect's JSON mode uses. Add every file a service imports in one go; the well-known `google/protobuf` types are built in. Schemas are kept in the panel's local storage and never leave the browser. `demo/demo.proto` is the schema for the demo's Connect service.
+- **Protobuf with a schema:** open **Schemas** and add your `.proto` files, or one descriptor set from `buf build -o schema.binpb` (or `protoc --include_imports --descriptor_set_out`). Calls to those services then show field names, enum names and timestamps, in the same JSON shape Connect's JSON mode uses. Add every file a service imports in one go; the well-known `google/protobuf` types are built in. You can also fetch a module from the Buf Schema Registry by name, such as `buf.build/acme/petapis`, with a token for private modules. Schemas are kept in the panel's local storage. `demo/demo.proto` is the schema for the demo's Connect service.
 - **Error details:** gRPC-web `grpc-status-details-bin` and Connect error details are decoded. The standard `google.rpc` types such as `BadRequest`, `ErrorInfo` and `RetryInfo` are named even without a schema.
 
 <picture>
@@ -56,7 +56,7 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 
 ## Privacy
 
-Everything stays in your browser. The extension asks only for `devtools_page`. It has no host permissions, no content scripts and no telemetry.
+Captured requests never leave your browser. The extension asks for `devtools_page`, plus optional access to `https://buf.build` that the browser requests only when you fetch a schema from the Buf Schema Registry. A fetch sends the module name, and your token if you give one, to buf.build; the token isn't saved. There are no content scripts and no telemetry.
 
 ## Development
 

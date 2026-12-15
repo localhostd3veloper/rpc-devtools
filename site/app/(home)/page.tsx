@@ -28,8 +28,9 @@ const manifestHead = `{
   "manifest_version": 3,
   "name": "RPC Devtools",
   "description": "Decode tRPC, gRPC-web and Connect …",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "icons": { "16": "icon/16.png", … },
+  "optional_host_permissions": ["https://buf.build/*"],
 `;
 
 const manifestPage = '  "devtools_page": "devtools.html"';
@@ -148,13 +149,13 @@ export default function HomePage() {
         </div>
         <div className="privacy">
           <h3>What it can see</h3>
-          <p>Its manifest has no permissions, no host access and no content scripts. The one entry that does anything is the DevTools page.</p>
+          <p>Its manifest has no content scripts and no host access until you fetch a schema from buf.build. The one entry that runs on its own is the DevTools page.</p>
           <pre>
             {manifestHead}
             <mark>{manifestPage}</mark>
             {'\n}'}
           </pre>
-          <p>It reads requests only while its DevTools window is open. It sends no telemetry, and nothing leaves your browser.</p>
+          <p>It reads requests only while its DevTools window is open. It sends no telemetry, and captured requests never leave your browser.</p>
         </div>
       </section>
 

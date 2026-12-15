@@ -906,3 +906,24 @@ tr.failed .cell-sub {
   margin: 0;
   color: var(--text-muted);
 }
+
+.registry {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.registry h3 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.registry-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.registry-fields .filter {
+  max-width: none;
+}

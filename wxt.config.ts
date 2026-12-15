@@ -1,6 +1,7 @@
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
 import type { Plugin } from 'vite';
+import { BSR_ORIGIN } from './lib/bsr';
 
 const CODEGEN = '\0protobufjs-codegen';
 
@@ -15,8 +16,9 @@ const noProtobufCodegen = (): Plugin => ({
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
-  manifest: ({ browser }) => ({
+  manifest: ({ browser, manifestVersion }) => ({
     name: 'RPC Devtools',
+    ...(manifestVersion === 2 ? { optional_permissions: [BSR_ORIGIN] } : { optional_host_permissions: [BSR_ORIGIN] }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
