@@ -36,8 +36,8 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - Drag the divider to resize the list and the details. When DevTools is narrow, the toolbar wraps onto more rows and the panel stacks vertically. The panel follows the DevTools light or dark theme.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/grpc-web-error-dark.png">
-  <img alt="A gRPC-web NOT_FOUND error with its timing" src="site/public/screenshots/grpc-web-error-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/connect-edit-dark.png">
+  <img alt="Send › Edit open on a binary Connect call, with field names from the loaded schema" src="site/public/screenshots/connect-edit-light.png">
 </picture>
 
 The screenshots show the panel rendering traffic recorded in Chrome from `pnpm demo`. The website and docs live in `site/`, a static Fumadocs site. Run `pnpm install` and `pnpm dev` inside it to work on them.
