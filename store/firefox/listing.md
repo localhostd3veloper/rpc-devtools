@@ -15,8 +15,9 @@ The add-on ID is fixed by `browser_specific_settings.gecko.id` in `wxt.config.ts
 
 The API doesn't set these, so set them once in the AMO developer hub:
 
+- Icon, under Edit Product Page > Images: `public/icon/128.png`. AMO does not take it from the manifest.
 - Screenshots, in this order: `store/chrome/1-trpc-batch.png`, `2-connect-inferred.png`, `3-connect-schema.png`, `4-grpc-web-error.png`, `5-trpc-error-light.png` (1280×800, which AMO accepts as is).
-- Privacy policy: https://rpc-devtools.pages.dev/docs/privacy
+- Privacy policy, under Manage Authors & License: AMO wants the text, not a URL, so paste the body of `site/content/docs/privacy.mdx` and link https://rpc-devtools.pages.dev/docs/privacy.
 - Support email, if you want one shown.
 
-The icon comes from the manifest. Review of a listed version can take from minutes to several days. The workflow doesn't wait for it; AMO emails the result.
+All of the above was set for 1.0.0 on 15 Dec 2026. Review of a listed version can take from minutes to several days. The workflow doesn't wait for it; AMO emails the result.
