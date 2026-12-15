@@ -4,10 +4,10 @@ import { Provider } from '@/components/provider';
 import { appName, siteUrl } from '@/lib/shared';
 import './global.css';
 
-const manrope = localFont({
-  src: '../fonts/Manrope-Variable.woff2',
+const jakarta = localFont({
+  src: '../fonts/PlusJakartaSans-Variable.woff2',
   weight: '200 800',
-  variable: '--font-manrope',
+  variable: '--font-jakarta',
 });
 
 const geistMono = localFont({
@@ -43,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`dark ${manrope.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`dark ${jakarta.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <Provider>{children}</Provider>
       </body>

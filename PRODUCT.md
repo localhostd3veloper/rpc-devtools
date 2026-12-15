@@ -1,0 +1,53 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Web developers debugging a front end that talks to its backend over tRPC v11, gRPC-web or Connect. They work in Chrome (Edge and Firefox builds exist but are untested by hand) with DevTools open, and today the Network tab shows them one opaque batched URL such as `/api/trpc/health,user.byId,team.list?batch=1&input=…`, a superjson envelope, or a binary protobuf body. Their job is to see which procedure was called, with what input, and what came back or failed.
+
+## Product Purpose
+
+RPC Devtools adds an RPC tab to DevTools that decodes each call: a tRPC batch becomes one row per procedure, superjson values are unwrapped, gRPC-web and Connect bodies are decoded with or without a schema, and errors read as errors. Source: the "RPC devtools extension roadmap" doc (claude.ai artifact Tqus9y8w9m1ADiBeMWJHqA).
+
+Success, from the roadmap: a fresh install works on the demo with zero setup; then GitHub stars, a merged link from the tRPC docs, how the schemaless-protobuf write-up performs, and weekly active users. Kill criteria: under 200 weekly users and no docs link three months after v1.0 means stopping at v1.x maintenance.
+
+## Positioning
+
+Zero config: no npm package, no client hook, no code change. The existing tRPC extension (tRPC Client Devtools, last updated October 2022) needs a link package in the client config, and the gRPC-web extensions need interceptors registered. RPC Devtools covers tRPC, gRPC-web and Connect in one panel from v1.0, and decodes protobuf without a `.proto` file, labelling those fields "inferred". The roadmap's v1.0 launch hook is "Debug tRPC and gRPC without changing your code", shown as the raw Network tab next to the panel.
+
+## Operating Context
+
+The panel lives inside browser DevTools beside Elements, Console and Network, and follows the DevTools light or dark theme. It reads requests through `chrome.devtools.network`, so it only sees calls made while DevTools is open and only once they finish. HAR files from bug reports can be opened in it. Browsers cannot speak native gRPC, so "gRPC" in the browser means gRPC-web or Connect.
+
+## Capabilities and Constraints
+
+- v1.0 (unreleased): tRPC v11 batched, single and streamed links; superjson; Connect unary JSON, binary and GET, server streams once finished; gRPC-web binary, text and JSON; schemaless protobuf; `.proto` and descriptor-set schemas; `google.rpc` error details; HAR open; pin and diff two calls; copy as AI summary, JSON or cURL; secret masking; Big rows; timing breakdown.
+- Known limits: `httpBatchStreamLink` outputs are lost when the link cancels its request; streams appear only after they finish; no gRPC server reflection over gRPC-web.
+- Permissions: `devtools_page` only. No host permissions, no content scripts, no telemetry.
+- Planned, not shipped: live streams, replay and mocking (v2), a decoder plugin API (v3), a local native-gRPC companion (v4). Do not present these as available.
+- Out of scope by decision: a generic REST inspector, GraphQL, AI explanations of payloads, accounts or a backend, and a React Query view that needs an npm package.
+
+## Brand Commitments
+
+- Name: RPC Devtools.
+- Mark: a pixel-stepped `{` beside a smooth `}`, raw bytes next to decoded JSON. Assets in `brand/` and `site/app/icon.svg`.
+- Voice: plain and specific, with checkable facts over claims. No em dashes. No Claude co-author lines in commits.
+
+## Evidence on Hand
+
+- Real panel screenshots rendering traffic recorded from `pnpm demo`: `site/public/screenshots/` (tRPC batch, inferred Connect call, gRPC-web NOT_FOUND), light and dark.
+- Recorded fixtures from real tRPC and Connect servers under `fixtures/`.
+- No releases, store listings, user counts, reviews, testimonials or press yet. Do not invent any.
+
+## Product Principles
+
+1. Zero config: works on first install with no package and no code change.
+2. Minimal permissions: each version asks for the least it can, and every new permission is explained.
+3. One call model: tRPC and gRPC calls share one list, one detail view and one timing view.
+4. Honest decoding: anything decoded without a schema is labelled "inferred", never shown as typed.
+5. Local only: no data leaves the browser.

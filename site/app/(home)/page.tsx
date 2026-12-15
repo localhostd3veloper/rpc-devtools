@@ -1,137 +1,130 @@
 import Link from 'next/link';
 import { Mark } from '@/components/mark';
+import { CopyDemo } from './copy-demo';
+import { DevtoolsDemo } from './devtools-demo';
+import { FieldTable } from './field-table';
 import { downloadUrl, repoUrl } from '@/lib/shared';
 import './home.css';
+
+const protocols = [
+  {
+    name: 'tRPC v11',
+    wire: 'GET /api/trpc/health,user.byId,team.list?batch=1',
+    text: 'Batched and single requests, streamed batches, queries, mutations and error envelopes. superjson Dates, Maps, Sets and BigInts show as values.',
+  },
+  {
+    name: 'Connect',
+    wire: 'POST /demo.v1.UserService/GetUser  application/proto',
+    text: 'Unary calls in JSON, binary and GET form, server streams, and errors with their code, message and details.',
+  },
+  {
+    name: 'gRPC-web',
+    wire: 'POST /demo.v1.UserService/GetUser  application/grpc-web+proto',
+    text: 'Binary, text and JSON modes, unary calls and server streams. A call that fails behind an HTTP 200 still shows as an error, with the status from its trailers.',
+  },
+];
+
+const manifestHead = `{
+  "manifest_version": 3,
+  "name": "RPC Devtools",
+  "description": "Decode tRPC, gRPC-web and Connect …",
+  "version": "1.0.0",
+  "icons": { "16": "icon/16.png", … },
+`;
+
+const manifestPage = '  "devtools_page": "devtools.html"';
 
 export default function HomePage() {
   return (
     <div className="home">
       <div className="wrap hero">
-        <p className="wire" aria-hidden="true">
-          <span className="head">00 00 00 00 0b</span> 0a 09 <span className="name">74 65 61 6d 2e 6c 69 73 74</span> 12 04 08 01 10 14
-          &nbsp;→&nbsp; <span className="name">team.list</span>
-        </p>
-        <h1>tRPC, gRPC-web and Connect calls, decoded in DevTools</h1>
-        <p className="lede">
-          Batches split into one row per procedure, superjson unwrapped, protobuf read with or without a schema. Your app stays as it is.
-        </p>
-        <div className="ctas">
-          <a className="btn primary" href={downloadUrl}>
-            Download
-          </a>
-          <Link className="btn" href="/docs">
-            Read the docs
-          </Link>
+        <div className="hero-top">
+          <h1>Debug tRPC and gRPC. No code changes.</h1>
+          <p className="lede">
+            An RPC tab for DevTools. tRPC batches split into one row per procedure, superjson unwrapped, gRPC-web and Connect protobuf read with or
+            without a schema.
+          </p>
+          <div className="ctas">
+            <a className="btn primary" href={downloadUrl}>
+              Download
+            </a>
+            <Link className="btn" href="/docs">
+              Read the docs
+            </Link>
+          </div>
         </div>
-        <div className="shot">
-          <img
-            src="/screenshots/trpc-batch-dark.png"
-            width={2560}
-            height={1240}
-            alt="The RPC panel listing tRPC, Connect and gRPC-web calls, with the team.list procedure from a three-call batch open and its superjson output decoded."
-          />
-        </div>
+        <DevtoolsDemo />
       </div>
 
       <section className="wrap reads">
         <h2>What it reads</h2>
         <dl>
-          <div>
-            <dt>tRPC v11</dt>
-            <dd>Batched and single requests, streamed batches, queries, mutations and error envelopes. superjson Dates, Maps, Sets and BigInts show as values.</dd>
-          </div>
-          <div>
-            <dt>Connect</dt>
-            <dd>Unary calls in JSON, binary and GET form, server streams, and errors with their code, message and details.</dd>
-          </div>
-          <div>
-            <dt>gRPC-web</dt>
-            <dd>Binary, text and JSON modes, unary calls and server streams. Status and message come from the trailers.</dd>
-          </div>
+          {protocols.map((protocol) => (
+            <div key={protocol.name}>
+              <dt>{protocol.name}</dt>
+              <dd>
+                <code className="wire">{protocol.wire}</code>
+                <p>{protocol.text}</p>
+              </dd>
+            </div>
+          ))}
         </dl>
       </section>
 
-      <section className="wrap split">
-        <div className="shot">
-          <img
-            src="/screenshots/connect-inferred-dark.png"
-            width={2560}
-            height={1440}
-            loading="lazy"
-            alt="A binary Connect GetUser call decoded without a schema: numbered fields holding strings, a repeated string, packed numbers, a nested address, a double and bytes."
-          />
-        </div>
-        <div>
+      <section className="wrap proto">
+        <div className="proto-text">
           <h2>
             Protobuf with or without a <code>.proto</code> file
           </h2>
           <p>
-            Binary messages are decoded straight from the wire format. Field numbers are exact. Types are guessed from the bytes, so those calls carry an
-            &quot;inferred&quot; tag.
+            Binary messages are decoded straight from the wire format. Field numbers are exact and types are guessed from the bytes, so those calls carry
+            an &quot;inferred&quot; tag.
           </p>
           <p>
             Drop in your <code>.proto</code> files or a <code>buf build</code> descriptor set and the same call shows field names, enums and timestamps.
             Standard <code>google.rpc</code> error details are named out of the box.
           </p>
-          <span className="tag">inferred</span>
         </div>
+        <FieldTable />
       </section>
 
-      <section className="wrap">
-        <h2>Take a call with you</h2>
-        <div className="bento">
-          <div className="cell feature">
-            <div className="pic">
-              <img
-                src="/screenshots/grpc-web-error-dark.png"
-                width={2560}
-                height={1040}
-                loading="lazy"
-                alt="A gRPC-web GetUser call that returned HTTP 200 with a NOT_FOUND status in its trailers, shown as an error with its timing."
-              />
-            </div>
-            <div className="text">
-              <h3>Errors look like errors</h3>
-              <p>A gRPC-web call can fail behind an HTTP 200. The panel reads the status from the trailers and marks the row.</p>
-            </div>
-          </div>
-          <div className="cell">
-            <h3>Copy as cURL</h3>
-            <p>Replays the request. Binary bodies are sent byte for byte.</p>
-            <pre>{`curl 'http://localhost:5180/api/trpc/auth.login' \\
-  -H 'content-type: application/json' \\
-  --data-raw '{"json":{"email":"ada@example.com","password":"••••••"}}'`}</pre>
-          </div>
-          <div className="cell">
-            <h3>Secrets stay masked</h3>
-            <p>Passwords, tokens, cookies and JWT-shaped values are hidden until you choose to show them. Copies are masked too.</p>
-          </div>
-          <div className="cell">
-            <h3>Copy for an AI chat</h3>
-            <p>A short summary of the call, or the decoded call as JSON, ready to paste into a chat or an issue.</p>
-          </div>
+      <section className="wrap copy">
+        <CopyDemo />
+        <div>
+          <h2>Take a call with you</h2>
+          <p>Every call copies as a cURL command, as JSON, or as a short summary to paste into an AI chat or an issue.</p>
+          <p>
+            Passwords, tokens, cookies and JWT-shaped values stay masked in all of them until you tick Show secrets. Binary bodies go through{' '}
+            <code>printf</code>, so the cURL replays them byte for byte.
+          </p>
         </div>
       </section>
 
       <section className="band" id="limits">
         <div className="wrap limits">
-          <h2>What it can&apos;t do yet</h2>
+          <div>
+            <h2>What it can&apos;t do yet</h2>
+            <Link className="more" href="/docs/limits">
+              All known limits
+            </Link>
+          </div>
           <ul>
             <li>
-              <strong>Outputs of streamed tRPC batches</strong> <code>httpBatchStreamLink</code> cancels its request once the last result arrives, and
-              Chrome then drops the body. You still get each procedure and its input. Switch to <code>httpBatchLink</code> while you debug.
+              <strong>Outputs of streamed tRPC batches</strong>
+              <p>
+                <code>httpBatchStreamLink</code> cancels its request once the last result arrives, and Chrome then drops the body. You still get each
+                procedure and its input. Switch to <code>httpBatchLink</code> while you debug.
+              </p>
             </li>
             <li>
-              <strong>Live streams</strong> DevTools hands a request to extensions only once it finishes, so streams appear at the end. Subscriptions over
-              SSE or WebSockets aren&apos;t shown.
+              <strong>Live streams</strong>
+              <p>DevTools hands a request to extensions only once it finishes, so streams appear at the end. Subscriptions over SSE or WebSockets aren&apos;t shown.</p>
             </li>
             <li>
-              <strong>Schemas from the server</strong> gRPC reflection can&apos;t run over gRPC-web, so schemas come from files you add.
+              <strong>Schemas from the server</strong>
+              <p>gRPC reflection can&apos;t run over gRPC-web, so schemas come from files you add.</p>
             </li>
           </ul>
-          <Link className="more" href="/docs/limits">
-            All known limits →
-          </Link>
         </div>
       </section>
 
@@ -166,9 +159,13 @@ export default function HomePage() {
         </div>
         <div className="privacy">
           <h3>What it can see</h3>
-          <span className="perm">&quot;devtools_page&quot;: &quot;devtools.html&quot;</span>
-          <p>That line in the manifest is all it asks for. It has no host permissions, no content scripts and no telemetry.</p>
-          <p>It reads requests only while its DevTools window is open, and nothing leaves your browser.</p>
+          <p>Its manifest has no permissions, no host access and no content scripts. The one entry that does anything is the DevTools page.</p>
+          <pre>
+            {manifestHead}
+            <mark>{manifestPage}</mark>
+            {'\n}'}
+          </pre>
+          <p>It reads requests only while its DevTools window is open. It sends no telemetry, and nothing leaves your browser.</p>
         </div>
       </section>
 
