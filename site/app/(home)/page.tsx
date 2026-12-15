@@ -28,7 +28,7 @@ const manifestHead = `{
   "manifest_version": 3,
   "name": "RPC Devtools",
   "description": "Decode tRPC, gRPC-web and Connect …",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "icons": { "16": "icon/16.png", … },
   "optional_host_permissions": ["https://buf.build/*"],
 `;

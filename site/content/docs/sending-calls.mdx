@@ -19,8 +19,10 @@ Choose **Send › Edit** to open the call's input as JSON. Change it, then choos
 | tRPC mutation | A single POST with the new input as its body |
 | tRPC with superjson | The new input wrapped by superjson, as the client would send it |
 | Connect JSON | The new message as the body, or in the `message` parameter of a GET |
+| Connect or gRPC-web, binary | The new message encoded with the loaded schema and framed like the original |
+| Connect or gRPC-web, JSON envelopes | The new message in a fresh envelope |
 
-Binary gRPC-web and Connect calls can be sent again but not edited yet.
+A binary call needs a [schema](/docs/adding-schemas) for its service before **Edit** appears. Without one the panel only guesses field numbers, which isn't enough to encode a message, so the call can still be sent again but not edited. The input has to match the request type: an unknown field or a value of the wrong type stops the send and the panel says which.
 
 <Callout type="warn">
   The editor shows the real input, even when **Show secrets** is off. With superjson, Dates and other rich types go back as plain strings.

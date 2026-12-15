@@ -1,13 +1,22 @@
+import type { Registry } from '@bufbuild/protobuf';
 import { useState, type KeyboardEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
 import { replayScript, withInput } from '@/lib/replay';
 
-type Props = { req: RawRequest; call?: Call; index: number };
+type Props = { req: RawRequest; call?: Call; index: number; registry?: Registry };
 
-export function Replay({ req, call, index }: Props) {
+const editedOrError = (req: RawRequest, call: Call, index: number, input: unknown, registry?: Registry) => {
+  try {
+    return withInput(req, call, index, input, registry);
+  } catch (e) {
+    return e instanceof Error ? e : new Error(String(e));
+  }
+};
+
+export function Replay({ req, call, index, registry }: Props) {
   const [draft, setDraft] = useState<string>();
   const [note, setNote] = useState('');
-  const editable = call !== undefined && withInput(req, call, index, call.input) !== null;
+  const editable = call !== undefined && editedOrError(req, call, index, call.input, registry) !== null;
 
   const send = (target: RawRequest) =>
     chrome.devtools.inspectedWindow.eval(replayScript(target), (_, error) =>
@@ -27,7 +36,11 @@ export function Replay({ req, call, index }: Props) {
       setNote(`The input isn't valid JSON. ${e instanceof Error ? e.message : ''}`);
       return;
     }
-    const target = withInput(req, call, index, input);
+    const target = editedOrError(req, call, index, input, registry);
+    if (target instanceof Error) {
+      setNote(`The input doesn't fit the schema. ${target.message}`);
+      return;
+    }
     if (!target) return;
     send(target);
     setDraft(undefined);

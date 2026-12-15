@@ -28,7 +28,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **Raw** shows the query string and bodies exactly as captured.
 - **Open HAR**, or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
 - **Save HAR** writes every captured request to a HAR file that the panel, or the Network panel, can open again. Secrets are masked in the file unless **Show secrets** is ticked.
-- **Send › Again** repeats a request from the inspected page, so its cookies apply, and the response lands in the list as a new call. **Send › Edit** lets you change the input of a tRPC or Connect JSON call before it goes. A call taken from a tRPC batch is sent on its own.
+- **Send › Again** repeats a request from the inspected page, so its cookies apply, and the response lands in the list as a new call. **Send › Edit** lets you change the input of a call before it goes. Binary gRPC-web and Connect calls are re-encoded through the loaded schema. A call taken from a tRPC batch is sent on its own.
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets**. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.

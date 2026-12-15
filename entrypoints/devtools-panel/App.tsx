@@ -625,6 +625,7 @@ export default function App() {
                 pinned={pinned}
                 onPin={() => setPinnedId(pinnedId === selected.id ? undefined : selected.id)}
                 onShowPinned={() => select(pinned)}
+                registry={schemas.built.registry}
               />
             </section>
           </>
@@ -681,9 +682,10 @@ type DetailProps = {
   pinned?: Row;
   onPin: () => void;
   onShowPinned: () => void;
+  registry: Registry;
 };
 
-function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, onShowPinned }: DetailProps) {
+function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, onShowPinned, registry }: DetailProps) {
   const isPinned = pinned?.id === row.id;
   const { call, req } = row;
   const query = [...new URL(req.url).searchParams];
@@ -755,7 +757,7 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, on
               {isPinned ? 'Pinned' : 'Pin'}
             </button>
           </div>
-          <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} />
+          <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} registry={registry} />
         </div>
         <p className="meta">
           <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>

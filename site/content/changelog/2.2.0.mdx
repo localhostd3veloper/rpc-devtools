@@ -1,0 +1,10 @@
+---
+title: 2.2.0
+description: Edit binary gRPC-web and Connect calls before sending them.
+version: 2.2.0
+date: 2026-12-15T17:30:07Z
+---
+
+- **Send › Edit** now works on binary gRPC-web and Connect calls. The panel encodes your JSON with the loaded schema and frames it like the original request, including gRPC-web text and binary Connect GETs. A binary call needs a schema for its service before **Edit** appears. See [Sending a call again](/docs/sending-calls#change-the-input-first).
+- Input that doesn't match the request type, such as an unknown field or a value of the wrong type, isn't sent. The panel shows the reason instead.
+- gRPC-web and Connect streaming calls with JSON messages are resent as the exact bytes captured. Before, a message of 128 bytes or more could go out corrupted.
