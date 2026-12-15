@@ -26,6 +26,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - Filter by procedure name, protocol or status.
 - The timing breakdown shows queueing, sending, waiting for the server and download.
 - **Raw** shows the query string and bodies exactly as captured.
+- **Open HAR**, or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets**. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.

@@ -3,6 +3,7 @@ import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { toCurl } from '@/lib/curl';
 import { diff } from '@/lib/diff';
+import { readHar, toRaw, type HarEntry } from '@/lib/har';
 import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
@@ -55,6 +56,15 @@ function savedSchemas(): { sources: SchemaSource[]; built: Built } {
   }
 }
 
+function rowsOf(entry: HarEntry, registry: Registry, content?: string | null, encoding?: string): Row[] {
+  const req = toRaw(entry, content ?? undefined, encoding);
+  const base = { req, httpStatus: entry.response.status, time: entry.time, timings: entry.timings as Timings | undefined };
+  const calls = decodeRpc(req, registry) ?? decodeTrpc(req);
+  return calls
+    ? calls.map((call, index) => ({ ...base, id: nextId++, call, batch: calls.length > 1 ? { index, size: calls.length } : undefined }))
+    : [{ ...base, id: nextId++ }];
+}
+
 const decodeRpc = (req: RawRequest, registry: Registry) => decodeGrpcWeb(req, registry) ?? decodeConnect(req, registry);
 
 const redecode = (row: Row, registry: Registry): Row =>
@@ -88,14 +98,6 @@ const PROTOCOL: Record<Call['protocol'], { label: string; unit: string }> = {
   'grpc-web': { label: 'gRPC-web', unit: 'method' },
   connect: { label: 'Connect', unit: 'method' },
 };
-
-const bodyExpected = (har: chrome.devtools.network.Request) =>
-  Math.max(har.response.content?.size ?? 0, har.response.bodySize ?? 0) > 0 ||
-  Boolean((har.response as { _error?: string })._error) ||
-  har.request.headers.some((h) => h.name.toLowerCase() === 'trpc-accept' && h.value.includes('jsonl'));
-
-const headerMap = (headers: { name: string; value: string }[] | undefined) =>
-  Object.fromEntries((headers ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
 
 type Timings = Partial<Record<'blocked' | 'dns' | 'connect' | 'ssl' | 'send' | 'wait' | 'receive', number>>;
 
@@ -226,6 +228,21 @@ export default function App() {
   const [schemas, setSchemas] = useState(savedSchemas);
   const [schemasOpen, setSchemasOpen] = useState(false);
   const [schemaError, setSchemaError] = useState('');
+  const [message, setMessage] = useState('');
+  const harInput = useRef<HTMLInputElement>(null);
+
+  const openHar = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const entries = readHar(await file.text());
+      const added = entries.flatMap((entry) => rowsOf(entry, registryRef.current));
+      setRows((prev) => [...prev, ...added]);
+      const calls = added.filter((r) => r.call).length;
+      setMessage(`Opened ${file.name}: ${calls} ${calls === 1 ? 'call' : 'calls'} from ${entries.length} ${entries.length === 1 ? 'request' : 'requests'}.`);
+    } catch (e) {
+      setMessage(`${file.name} didn't open. ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
   const registryRef = useRef(schemas.built.registry);
   registryRef.current = schemas.built.registry;
 
@@ -250,28 +267,7 @@ export default function App() {
   useEffect(() => {
     const onFinished = (har: chrome.devtools.network.Request) => {
       har.getContent((content, encoding) => {
-        const req: RawRequest = {
-          method: har.request.method,
-          url: har.request.url,
-          status: har.response.status,
-          requestHeaders: headerMap(har.request.headers),
-          requestBody: har.request.postData?.text,
-          responseHeaders: headerMap(har.response.headers),
-          responseBody: content ?? '',
-          responseEncoding: encoding || undefined,
-          responseDropped: !content && bodyExpected(har),
-        };
-        const base = { req, httpStatus: har.response.status, time: har.time, timings: har.timings as Timings | undefined };
-        const calls = decodeRpc(req, registryRef.current) ?? decodeTrpc(req);
-        const added: Row[] = calls
-          ? calls.map((call, index) => ({
-              ...base,
-              id: nextId++,
-              call,
-              batch: calls.length > 1 ? { index, size: calls.length } : undefined,
-            }))
-          : [{ ...base, id: nextId++ }];
-        setRows((prev) => [...prev, ...added]);
+        setRows((prev) => [...prev, ...rowsOf(har as HarEntry, registryRef.current, content, encoding)]);
       });
     };
     const onNavigated = () => {
@@ -389,6 +385,19 @@ export default function App() {
         <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
           Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
         </button>
+        <button type="button" className="tool" onClick={() => harInput.current?.click()} title="Open a HAR file exported from the Network panel or another browser">
+          Open HAR
+        </button>
+        <input
+          ref={harInput}
+          type="file"
+          accept=".har,application/json"
+          hidden
+          onChange={(e) => {
+            void openHar(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
         <span className="sep" />
         <input
           type="search"
@@ -467,7 +476,26 @@ export default function App() {
         data-stacked={stacked || undefined}
         style={{ '--split': split } as CSSProperties}
       >
-        <div className="list" ref={listRef} tabIndex={0} onKeyDown={onListKey} aria-label="Captured calls">
+        <div
+          className="list"
+          ref={listRef}
+          tabIndex={0}
+          onKeyDown={onListKey}
+          aria-label="Captured calls"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void openHar(e.dataTransfer.files[0]);
+          }}
+        >
+          {message && (
+            <p className="list-message" role="status">
+              <span>{message}</span>
+              <button type="button" className="tool close" aria-label="Dismiss" onClick={() => setMessage('')}>
+                ×
+              </button>
+            </p>
+          )}
           {visible.length ? (
             <table ref={tableRef} style={widthVars(widths)} className={bigRows ? 'big' : undefined}>
               <colgroup>
@@ -539,7 +567,7 @@ export default function App() {
               <p>
                 {rows.length
                   ? 'Nothing matches the current filter.'
-                  : 'tRPC, gRPC-web and Connect calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened.'}
+                  : 'tRPC, gRPC-web and Connect calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened, or drop a HAR file here to read one someone sent you.'}
               </p>
             </div>
           )}

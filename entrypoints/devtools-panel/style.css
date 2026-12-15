@@ -838,3 +838,14 @@ tr.failed .cell-sub {
   color: inherit;
   opacity: 0.72;
 }
+
+.list-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 3px 4px 3px 10px;
+  background: var(--blue-soft);
+  border-bottom: 1px solid var(--line);
+}
