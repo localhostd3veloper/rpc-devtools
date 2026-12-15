@@ -1,0 +1,14 @@
+---
+title: 2.0.0
+description: Send calls again, save HAR files, and tRPC v10.
+version: 2.0.0
+date: 2026-12-15T17:01:47Z
+---
+
+- **Send › Again** repeats a request from the inspected page, so its cookies apply. The response shows up in the list as a new call. See [Sending a call again](/docs/sending-calls).
+- **Send › Edit** changes the input of a tRPC or Connect JSON call before sending it. A call taken from a tRPC batch is sent on its own, wrapped by superjson when the original was.
+- **Save HAR** saves every captured request to a HAR file that **Open HAR** reads back. Secrets are masked in the file, including JSON values in the URL, unless **Show secrets** is ticked.
+- Decodes tRPC v10, including the streamed batches from its `unstable_httpBatchStreamLink`.
+- The toolbar wraps onto more rows instead of scrolling sideways when DevTools is narrow.
+
+No new permissions: the manifest still asks only for `devtools_page`.

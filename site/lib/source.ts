@@ -19,7 +19,7 @@ const changelog = defineCollections({
   dir: 'content/changelog',
   async: false,
   schema: pageSchema.extend({
-    date: z.iso.date().or(z.date()),
+    date: z.iso.date().or(z.iso.datetime()).or(z.date()),
     version: z.string(),
   }),
 });
