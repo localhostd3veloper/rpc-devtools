@@ -12,6 +12,7 @@ export const gitConfig = {
 
 export const repoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 export const downloadUrl = `${repoUrl}/releases/latest`;
+export const chromeStoreUrl = 'https://chromewebstore.google.com/detail/rpc-devtools/pehgkbgablllgkhhhpccnldejefifpgg';
 export const docsImageRoute = '/og/docs';
 
 const getImageUrl = createGetUrl(docsImageRoute);
