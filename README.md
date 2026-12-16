@@ -1,5 +1,7 @@
 # RPC Devtools
 
+[![releaseszn](https://releaseszn.com/badge/rpc-devtools.svg)](https://releaseszn.com/p/rpc-devtools?ref=badge)
+
 A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't install an npm package or change your app: open DevTools, pick the RPC tab, and each call shows up with its procedure, input, output and error.
 
 <picture>
