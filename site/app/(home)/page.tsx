@@ -1,9 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mark } from '@/components/mark';
 import { CopyDemo } from './copy-demo';
 import { DevtoolsDemo } from './devtools-demo';
 import { FieldTable } from './field-table';
-import { chromeStoreUrl, repoUrl } from '@/lib/shared';
+import { appName, chromeStoreUrl, repoUrl, siteUrl } from '@/lib/shared';
 import './home.css';
 
 const protocols = [
@@ -35,9 +36,29 @@ const manifestHead = `{
 
 const manifestPage = '  "devtools_page": "devtools.html"';
 
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: appName,
+  url: siteUrl,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Chrome',
+  description: 'A DevTools panel that decodes tRPC, gRPC-web and Connect calls.',
+  installUrl: chromeStoreUrl,
+  downloadUrl: chromeStoreUrl,
+  codeRepository: repoUrl,
+  license: `${repoUrl}/blob/main/LICENSE`,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
 export default function HomePage() {
   return (
     <div className="home">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="wrap hero">
         <div className="hero-top">
           <h1>Debug tRPC and gRPC. No code changes.</h1>

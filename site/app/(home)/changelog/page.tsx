@@ -7,6 +7,7 @@ import { appName } from '@/lib/shared';
 export const metadata: Metadata = {
   title: 'Changelog',
   description: `What changed in each release of ${appName}.`,
+  alternates: { canonical: '/changelog' },
 };
 
 export default function Page() {

@@ -17,7 +17,7 @@ const geistMono = localFont({
 });
 
 const description =
-  'A browser DevTools panel that decodes tRPC, gRPC-web and Connect traffic. Batches split per procedure, superjson unwrapped, protobuf read with or without a schema.';
+  'A DevTools panel that decodes tRPC, gRPC-web and Connect calls: batches split per procedure, superjson unwrapped, protobuf read with or without a schema.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
