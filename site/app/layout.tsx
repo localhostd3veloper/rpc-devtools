@@ -34,6 +34,7 @@ export const metadata: Metadata = {
     images: '/og.png',
   },
   twitter: { card: 'summary_large_image' },
+  verification: { google: '4BSLAxZSkZPQNg3Kv1JntYbBVj-cun2YRJTI-Jcw1Lw' },
 };
 
 export const viewport: Viewport = {
