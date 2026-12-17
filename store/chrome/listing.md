@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-Upload `.output/rpc-devtools-<version>-chrome.zip` from `pnpm zip`. The summary under the name comes from the manifest description: "Decode tRPC, gRPC-web and Connect traffic in DevTools".
+Upload `.output/rpc-devtools-<version>-chrome.zip` from `pnpm zip`. The summary under the name comes from the manifest description: "Decode tRPC, gRPC-web and Connect calls in DevTools. Batches split per procedure, superjson unwrapped, protobuf read with no schema.".
 
 ## Store listing tab
 
