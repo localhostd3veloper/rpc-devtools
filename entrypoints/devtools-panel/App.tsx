@@ -338,7 +338,14 @@ export default function App() {
 
   const selected = visible.find((r) => r.id === selectedId);
   const pinned = rows.find((r) => r.id === pinnedId);
-  const callCount = rows.filter((r) => r.call).length;
+  const listed = rows.filter((r) => showAll || r.call);
+  const failedCount = listed.filter(failed).length;
+  const tally = (pick: (r: Row) => boolean, noun: string) => {
+    const total = listed.filter(pick).length;
+    const shown = visible.filter(pick).length;
+    return `${shown === total ? '' : `${shown} / `}${total} ${noun}${total === 1 ? '' : 's'}`;
+  };
+  const otherCount = listed.filter((r) => !r.call).length;
 
   const select = (row: Row | undefined) => {
     if (!row) return;
@@ -487,9 +494,6 @@ export default function App() {
             <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
               Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
             </button>
-            <span className="count">
-              {callCount} {callCount === 1 ? 'call' : 'calls'}
-            </span>
             <button
               type="button"
               className="tool icon"
@@ -555,101 +559,120 @@ export default function App() {
         data-stacked={stacked || undefined}
         style={{ '--split': split } as CSSProperties}
       >
-        <div
-          className="list"
-          ref={listRef}
-          tabIndex={0}
-          onKeyDown={onListKey}
-          aria-label="Captured calls"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            void openHar(e.dataTransfer.files[0]);
-          }}
-        >
-          {message && (
-            <p className="list-message" role="status">
-              <span>{message}</span>
-              <button type="button" className="tool close" aria-label="Dismiss" onClick={() => setMessage('')}>
-                ×
-              </button>
-            </p>
-          )}
-          {visible.length ? (
-            <table ref={tableRef} style={widthVars(fitted)} className={bigRows ? 'big' : undefined}>
-              <colgroup>
-                <col />
-                <col className="w-status" />
-                <col className="w-type" />
-                <col className="w-batch" />
-                <col className="w-time" />
-              </colgroup>
-              <thead>
-                <tr>
-                  {HEADERS.map((label, i) => (
-                    <th key={label} className={i === HEADERS.length - 1 ? 'num' : undefined}>
-                      {label}
-                      {i < HEADERS.length - 1 && (
-                        <span
-                          className="col-handle"
-                          role="separator"
-                          aria-orientation="vertical"
-                          aria-label={`Resize the ${label} and ${HEADERS[i + 1]} columns`}
-                          title="Drag to resize, double-click to reset"
-                          tabIndex={0}
-                          onPointerDown={onColumnDown(i)}
-                          onPointerMove={onColumnMove}
-                          onPointerUp={onColumnUp}
-                          onPointerCancel={onColumnUp}
-                          onDoubleClick={() => commitWidths(DEFAULT_WIDTHS)}
-                          onKeyDown={onColumnKey(i)}
-                        />
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r) => (
-                  <tr
-                    key={r.id}
-                    data-id={r.id}
-                    aria-selected={r.id === selectedId}
-                    data-pinned={r.id === pinnedId || undefined}
-                    className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
-                    onClick={() => setSelectedId(r.id)}
-                  >
-                    <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
-                      <Cell big={bigRows} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
-                    </td>
-                    <td title={statusOf(r)}>
-                      <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
-                    </td>
-                    <td>
-                      <Cell
-                        big={bigRows}
-                        main={r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}
-                        sub={r.call ? r.req.method : undefined}
-                      />
-                    </td>
-                    <td className="muted">{r.batch && <Cell big={bigRows} main={`${r.batch.index + 1} of ${r.batch.size}`} />}</td>
-                    <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
-                      <Cell big={bigRows} main={`${Math.round(r.time)} ms`} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <div className="empty">
-              <h1>{rows.length ? 'No matching calls' : 'No RPC calls yet'}</h1>
-              <p>
-                {rows.length
-                  ? 'Nothing matches the current filter.'
-                  : 'tRPC, gRPC-web and Connect calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened, or drop a HAR file here to read one someone sent you.'}
+        <div className="list-pane">
+          <div
+            className="list"
+            ref={listRef}
+            tabIndex={0}
+            onKeyDown={onListKey}
+            aria-label="Captured calls"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              void openHar(e.dataTransfer.files[0]);
+            }}
+          >
+            {message && (
+              <p className="list-message" role="status">
+                <span>{message}</span>
+                <button type="button" className="tool close" aria-label="Dismiss" onClick={() => setMessage('')}>
+                  ×
+                </button>
               </p>
-            </div>
-          )}
+            )}
+            {visible.length ? (
+              <table ref={tableRef} style={widthVars(fitted)} className={bigRows ? 'big' : undefined}>
+                <colgroup>
+                  <col />
+                  <col className="w-status" />
+                  <col className="w-type" />
+                  <col className="w-batch" />
+                  <col className="w-time" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    {HEADERS.map((label, i) => (
+                      <th key={label} className={i === HEADERS.length - 1 ? 'num' : undefined}>
+                        {label}
+                        {i < HEADERS.length - 1 && (
+                          <span
+                            className="col-handle"
+                            role="separator"
+                            aria-orientation="vertical"
+                            aria-label={`Resize the ${label} and ${HEADERS[i + 1]} columns`}
+                            title="Drag to resize, double-click to reset"
+                            tabIndex={0}
+                            onPointerDown={onColumnDown(i)}
+                            onPointerMove={onColumnMove}
+                            onPointerUp={onColumnUp}
+                            onPointerCancel={onColumnUp}
+                            onDoubleClick={() => commitWidths(DEFAULT_WIDTHS)}
+                            onKeyDown={onColumnKey(i)}
+                          />
+                        )}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((r) => (
+                    <tr
+                      key={r.id}
+                      data-id={r.id}
+                      aria-selected={r.id === selectedId}
+                      data-pinned={r.id === pinnedId || undefined}
+                      className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
+                      onClick={() => setSelectedId(r.id)}
+                    >
+                      <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
+                        <Cell big={bigRows} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
+                      </td>
+                      <td title={statusOf(r)}>
+                        <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
+                      </td>
+                      <td>
+                        <Cell
+                          big={bigRows}
+                          main={r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}
+                          sub={r.call ? r.req.method : undefined}
+                        />
+                      </td>
+                      <td className="muted">{r.batch && <Cell big={bigRows} main={`${r.batch.index + 1} of ${r.batch.size}`} />}</td>
+                      <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
+                        <Cell big={bigRows} main={`${Math.round(r.time)} ms`} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="empty">
+                <h1>{rows.length ? 'No matching calls' : 'No RPC calls yet'}</h1>
+                <p>
+                  {rows.length
+                    ? 'Nothing matches the current filter.'
+                    : 'tRPC, gRPC-web and Connect calls from this tab appear here when they finish. Reload the page to capture calls made before DevTools opened, or drop a HAR file here to read one someone sent you.'}
+                </p>
+              </div>
+            )}
+          </div>
+          <footer className="summary" aria-label="Summary">
+            <span className="count">
+              {tally((r) => Boolean(r.call), 'call')}
+              {otherCount > 0 && `, ${tally((r) => !r.call, 'other request')}`}
+            </span>
+            {failedCount > 0 && (
+              <button
+                type="button"
+                className="failed-count"
+                aria-pressed={status === 'failed'}
+                title={status === 'failed' ? 'Show every status' : 'Show only failed calls'}
+                onClick={() => setStatus(status === 'failed' ? '' : 'failed')}
+              >
+                {failedCount} failed
+              </button>
+            )}
+          </footer>
         </div>
 
         {selected && (
