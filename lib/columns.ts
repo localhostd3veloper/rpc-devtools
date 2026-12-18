@@ -30,12 +30,21 @@ export function readWidths(saved: string | null): Widths {
 
 export const NAME_SHARE = 0.4;
 
+const SHRINK_ORDER: Column[] = ['status', 'batch', 'type', 'time'];
+
 export function fitColumns(widths: Widths, total: number): Widths {
   const budget = total * (1 - NAME_SHARE);
   const sum = COLUMNS.reduce((s, c) => s + widths[c], 0);
   if (total <= 0 || sum <= budget) return widths;
-  const floor = COLUMNS.length * MIN_WIDTH;
-  const size = (c: Column) =>
-    budget >= floor ? MIN_WIDTH + ((widths[c] - MIN_WIDTH) * (budget - floor)) / (sum - floor) : (widths[c] * budget) / sum;
-  return Object.fromEntries(COLUMNS.map((c) => [c, Math.floor(size(c))])) as Widths;
+  if (budget < COLUMNS.length * MIN_WIDTH) {
+    return Object.fromEntries(COLUMNS.map((c) => [c, Math.floor((widths[c] * budget) / sum)])) as Widths;
+  }
+  const fitted = { ...widths };
+  let excess = sum - budget;
+  for (const c of SHRINK_ORDER) {
+    const give = Math.min(excess, Math.max(0, fitted[c] - MIN_WIDTH));
+    fitted[c] = Math.floor(fitted[c] - give);
+    excess -= give;
+  }
+  return fitted;
 }

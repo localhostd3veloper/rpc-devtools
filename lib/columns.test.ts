@@ -34,3 +34,13 @@ test('fitting keeps the Name share on narrow tables', () => {
   const fitted = fitColumns(DEFAULT_WIDTHS, 600);
   assert.ok(fitted.status < DEFAULT_WIDTHS.status && fitted.time >= MIN_WIDTH);
 });
+
+test('Status gives way first and Time last', () => {
+  const fitted = fitColumns(DEFAULT_WIDTHS, 520);
+  assert.equal(fitted.time, DEFAULT_WIDTHS.time);
+  assert.equal(fitted.type, DEFAULT_WIDTHS.type);
+  assert.ok(fitted.status < DEFAULT_WIDTHS.status);
+  const tight = fitColumns(DEFAULT_WIDTHS, 380);
+  assert.equal(tight.status, MIN_WIDTH);
+  assert.equal(tight.time, DEFAULT_WIDTHS.time);
+});
