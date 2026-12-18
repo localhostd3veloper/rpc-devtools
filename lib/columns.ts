@@ -27,3 +27,15 @@ export function readWidths(saved: string | null): Widths {
     return DEFAULT_WIDTHS;
   }
 }
+
+export const NAME_SHARE = 0.4;
+
+export function fitColumns(widths: Widths, total: number): Widths {
+  const budget = total * (1 - NAME_SHARE);
+  const sum = COLUMNS.reduce((s, c) => s + widths[c], 0);
+  if (total <= 0 || sum <= budget) return widths;
+  const floor = COLUMNS.length * MIN_WIDTH;
+  const size = (c: Column) =>
+    budget >= floor ? MIN_WIDTH + ((widths[c] - MIN_WIDTH) * (budget - floor)) / (sum - floor) : (widths[c] * budget) / sum;
+  return Object.fromEntries(COLUMNS.map((c) => [c, Math.floor(size(c))])) as Widths;
+}

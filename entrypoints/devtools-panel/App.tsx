@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
-import { COLUMNS, DEFAULT_WIDTHS, readWidths, resizeColumns, type Widths } from '@/lib/columns';
+import { COLUMNS, DEFAULT_WIDTHS, fitColumns, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { toCurl } from '@/lib/curl';
 import { diff } from '@/lib/diff';
 import { readHar, toRaw, writeHar, type HarEntry } from '@/lib/har';
@@ -81,6 +81,18 @@ function useMedia(query: string) {
     return () => list.removeEventListener('change', onChange);
   }, [query]);
   return matches;
+}
+
+function useWidth(ref: RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
 }
 
 const Cell = ({ main, sub, big }: { main: ReactNode; sub?: ReactNode; big: boolean }) =>
@@ -224,7 +236,9 @@ export default function App() {
   const dragSplit = useRef(split);
   const [widths, setWidths] = useState(() => readWidths(localStorage.getItem(WIDTHS_KEY)));
   const tableRef = useRef<HTMLTableElement>(null);
-  const dragColumn = useRef<{ border: number; x: number; next: Widths }>(undefined);
+  const listWidth = useWidth(listRef);
+  const fitted = fitColumns(widths, listWidth);
+  const dragColumn = useRef<{ border: number; x: number; start: Widths; next: Widths }>(undefined);
   const preserveRef = useRef(preserve);
   preserveRef.current = preserve;
   const [schemas, setSchemas] = useState(savedSchemas);
@@ -352,13 +366,13 @@ export default function App() {
 
   const onColumnDown = (border: number) => (e: PointerEvent<HTMLSpanElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragColumn.current = { border, x: e.clientX, next: widths };
+    dragColumn.current = { border, x: e.clientX, start: fitted, next: fitted };
   };
 
   const onColumnMove = (e: PointerEvent<HTMLSpanElement>) => {
     const drag = dragColumn.current;
     if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    drag.next = resizeColumns(widths, drag.border, e.clientX - drag.x);
+    drag.next = fitColumns(resizeColumns(drag.start, drag.border, e.clientX - drag.x), listWidth);
     for (const [name, value] of Object.entries(widthVars(drag.next))) tableRef.current?.style.setProperty(name, value);
   };
 
@@ -371,7 +385,7 @@ export default function App() {
     const step = { ArrowLeft: -8, ArrowRight: 8 }[e.key];
     if (step === undefined) return;
     e.preventDefault();
-    commitWidths(resizeColumns(widths, border, step));
+    commitWidths(fitColumns(resizeColumns(fitted, border, step), listWidth));
   };
 
   const onDividerKey = (e: KeyboardEvent) => {
@@ -520,7 +534,7 @@ export default function App() {
             </p>
           )}
           {visible.length ? (
-            <table ref={tableRef} style={widthVars(widths)} className={bigRows ? 'big' : undefined}>
+            <table ref={tableRef} style={widthVars(fitted)} className={bigRows ? 'big' : undefined}>
               <colgroup>
                 <col />
                 <col className="w-status" />
