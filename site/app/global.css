@@ -2,6 +2,38 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
+@theme {
+  --color-ink: #0e0f11;
+  --color-graphite: #1b1c1f;
+  --color-strip: #151619;
+  --color-head: #18191c;
+  --color-line: #2a2b2f;
+  --color-rule: #232428;
+  --color-bone: #ece9e2;
+  --color-dim: #a19e97;
+  --color-ash: #8a8780;
+  --color-signal: #fc8c45;
+  --color-signal-hover: #ffa167;
+  --color-fail: #f28b82;
+  --color-trpc: #8ab4f8;
+  --color-connect: #c58af9;
+  --color-grpc: #81c995;
+  --color-shot: #1f1f1f;
+  --color-row-picked: color-mix(in srgb, #fc8c45 13%, #1b1c1f);
+  --color-row-failed: color-mix(in srgb, #f28b82 8%, #1b1c1f);
+  --radius-card: 10px;
+  --container-page: 1120px;
+  --container-copy: 62ch;
+  --text-display: clamp(40px, 5.4vw, 66px);
+  --text-display--line-height: 1.08;
+  --text-section: clamp(28px, 3.4vw, 40px);
+  --text-section--line-height: 1.08;
+  --tracking-display: -0.04em;
+  --tracking-section: -0.035em;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-float: 0 32px 80px -32px rgb(0 0 0 / 0.85);
+}
+
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace;
