@@ -12,6 +12,7 @@ import { buildRegistry, type SchemaSource, type Schemas as Built } from '@/lib/s
 import type { Registry } from '@bufbuild/protobuf';
 import { copyText } from './copy';
 import { saveTheme, savedTheme, type Theme } from './theme';
+import { Ban, Download, Settings, Upload } from 'lucide-react';
 import { Body, Value } from './Json';
 import { Schemas } from './Schemas';
 import { Replay } from './Replay';
@@ -30,6 +31,7 @@ type Row = {
 const SPLIT_KEY = 'rpc-devtools:split';
 const PRESERVE_KEY = 'rpc-devtools:preserve';
 const BIG_ROWS_KEY = 'rpc-devtools:big-rows';
+const SETTINGS_KEY = 'rpc-devtools:settings-open';
 const WIDTHS_KEY = 'rpc-devtools:columns';
 const SCHEMAS_KEY = 'rpc-devtools:schemas';
 const HEADERS = ['Name', 'Status', 'Type', 'Batch', 'Time'];
@@ -229,6 +231,7 @@ export default function App() {
   const [raw, setRaw] = useState(false);
   const [preserve, setPreserve] = useState(() => localStorage.getItem(PRESERVE_KEY) === '1');
   const [bigRows, setBigRows] = useState(() => localStorage.getItem(BIG_ROWS_KEY) === '1');
+  const [settingsOpen, setSettingsOpen] = useState(() => localStorage.getItem(SETTINGS_KEY) === '1');
   const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || DEFAULT_SPLIT));
   const stacked = useMedia(STACK_QUERY);
   const listRef = useRef<HTMLDivElement>(null);
@@ -397,27 +400,26 @@ export default function App() {
 
   return (
     <div className="panel" onKeyDown={onPanelKey}>
-      <header className="toolbar">
-        <div className="toolbar-group">
+      <header className="toolbar-wrap">
+        <div className="toolbar">
           <button
             type="button"
-            className="tool"
+            className="tool icon"
+            aria-label="Clear"
+            title="Clear"
             onClick={() => {
               setRows([]);
               setSelectedId(undefined);
             }}
             disabled={!rows.length}
           >
-            Clear
+            <Ban size={14} />
           </button>
-          <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
-            Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
+          <button type="button" className="tool icon" aria-label="Open HAR" title="Open a HAR file exported from the Network panel or another browser" onClick={() => harInput.current?.click()}>
+            <Upload size={14} />
           </button>
-          <button type="button" className="tool" onClick={() => harInput.current?.click()} title="Open a HAR file exported from the Network panel or another browser">
-            Open HAR
-          </button>
-          <button type="button" className="tool" onClick={saveHar} disabled={!rows.length} title="Save every captured request as a HAR file you can open here again or send with a bug report">
-            Save HAR
+          <button type="button" className="tool icon" aria-label="Save HAR" title="Save every captured request as a HAR file you can open here again or send with a bug report" onClick={saveHar} disabled={!rows.length}>
+            <Download size={14} />
           </button>
           <input
             ref={harInput}
@@ -429,7 +431,8 @@ export default function App() {
               e.target.value = '';
             }}
           />
-          <div className="toolbar-group filters">
+          <span className="toolbar-sep" aria-hidden="true" />
+          <div className="filters">
             <input
               type="search"
               className="filter"
@@ -451,60 +454,87 @@ export default function App() {
               <option value="failed">Failed</option>
               <option value="ok">Succeeded</option>
             </select>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={preserve}
+                onChange={(e) => {
+                  setPreserve(e.target.checked);
+                  localStorage.setItem(PRESERVE_KEY, e.target.checked ? '1' : '0');
+                }}
+              />
+              Preserve log
+            </label>
           </div>
-        </div>
-        <div className="toolbar-group settings">
-          <label className="check">
-            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-            All requests
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={preserve}
-              onChange={(e) => {
-                setPreserve(e.target.checked);
-                localStorage.setItem(PRESERVE_KEY, e.target.checked ? '1' : '0');
-              }}
-            />
-            Preserve log
-          </label>
-          <label className="check" title="Show a second line per call with the URL, HTTP status, method and time spent waiting for the server, like Big request rows in the Network panel">
-            <input
-              type="checkbox"
-              checked={bigRows}
-              onChange={(e) => {
-                setBigRows(e.target.checked);
-                localStorage.setItem(BIG_ROWS_KEY, e.target.checked ? '1' : '0');
-              }}
-            />
-            Big rows
-          </label>
-          <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
-            <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
-            Show secrets
-          </label>
           <span className="toolbar-end">
+            {reveal && (
+              <button type="button" className="tool warn" title="Secret values are visible. Click to mask them again." onClick={() => setReveal(false)}>
+                Secrets shown
+              </button>
+            )}
+            <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
+              Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
+            </button>
             <span className="count">
               {callCount} {callCount === 1 ? 'call' : 'calls'}
             </span>
-            <select
-              className="select"
-              aria-label="Theme"
-              title="Panel theme"
-              value={theme}
-              onChange={(e) => {
-                const next = e.target.value as Theme;
-                setTheme(next);
-                saveTheme(next);
+            <button
+              type="button"
+              className="tool icon"
+              aria-label="Settings"
+              title="Settings"
+              aria-pressed={settingsOpen}
+              aria-expanded={settingsOpen}
+              aria-controls="panel-settings"
+              onClick={() => {
+                setSettingsOpen(!settingsOpen);
+                localStorage.setItem(SETTINGS_KEY, settingsOpen ? '0' : '1');
               }}
             >
-              <option value="auto">Match DevTools</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
+              <Settings size={14} />
+            </button>
           </span>
         </div>
+        {settingsOpen && (
+          <div className="toolbar settings" id="panel-settings">
+            <label className="check" title="Also list requests that are not tRPC, gRPC-web or Connect calls">
+              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+              All requests
+            </label>
+            <label className="check" title="Show a second line per call with the URL, HTTP status, method and time spent waiting for the server, like Big request rows in the Network panel">
+              <input
+                type="checkbox"
+                checked={bigRows}
+                onChange={(e) => {
+                  setBigRows(e.target.checked);
+                  localStorage.setItem(BIG_ROWS_KEY, e.target.checked ? '1' : '0');
+                }}
+              />
+              Big rows
+            </label>
+            <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
+              <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
+              Show secrets
+            </label>
+            <label className="check theme">
+              Theme
+              <select
+                className="select"
+                title="Auto follows the DevTools theme"
+                value={theme}
+                onChange={(e) => {
+                  const next = e.target.value as Theme;
+                  setTheme(next);
+                  saveTheme(next);
+                }}
+              >
+                <option value="auto">Auto</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+          </div>
+        )}
       </header>
 
       <main

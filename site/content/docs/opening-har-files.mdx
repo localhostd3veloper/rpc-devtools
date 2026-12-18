@@ -7,7 +7,7 @@ A HAR file from a bug report holds the requests the reporter's browser made. The
 
 ## Opening a file
 
-Choose **Open HAR** in the toolbar, or drop a `.har` file on the list of calls.
+Choose **Open HAR** (the upload arrow) in the toolbar, or drop a `.har` file on the list of calls.
 
 The file can come from the Network panel of Chrome or any other browser.
 
@@ -17,8 +17,8 @@ Protobuf calls in the file use any [schema you've added](/docs/adding-schemas). 
 
 ## Saving a session
 
-Choose **Save HAR** in the toolbar to save every captured request to a `.har` file. Open it here with **Open HAR**, or in the Network panel of any browser.
+Choose **Save HAR** (the download arrow) in the toolbar to save every captured request to a `.har` file. Open it here with **Open HAR**, or in the Network panel of any browser.
 
 Requests from one tRPC batch are saved once, and become one row per procedure again when you open the file.
 
-Secrets are masked in the file, including JSON values in the URL such as tRPC's `input`. Tick **Show secrets** before you save to keep them.
+Secrets are masked in the file, including JSON values in the URL such as tRPC's `input`. Tick **Show secrets** under Settings before you save to keep them.
