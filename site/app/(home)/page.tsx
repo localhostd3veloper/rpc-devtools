@@ -5,6 +5,7 @@ import { FieldTable } from './field-table';
 import { InstallSection } from './install-section';
 import { LiveTimeline } from './live-timeline';
 import { Tour } from './tour';
+import { TryItSection } from './try-it-section';
 import { cn } from '@/lib/cn';
 import { appName, chromeStoreUrl, repoUrl, siteUrl } from '@/lib/shared';
 import { ButtonLink } from './button-link';
@@ -103,6 +104,7 @@ export default function HomePage() {
           </div>
         </RevealSection>
 
+        <TryItSection />
         <InstallSection />
         <SiteFooter />
       </div>
