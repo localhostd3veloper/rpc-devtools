@@ -97,6 +97,21 @@ function useWidth(ref: RefObject<HTMLElement | null>) {
   return width;
 }
 
+const Procedure = ({ name, protocol }: { name: string; protocol?: Call['protocol'] }) => {
+  const cut = Math.max(name.lastIndexOf('/'), name.lastIndexOf('.')) + 1;
+  return (
+    <>
+      <span className="proc-scope">{name.slice(0, cut)}</span>
+      <span className={`proc-leaf ${protocol ?? 'plain'}`}>{name.slice(cut)}</span>
+    </>
+  );
+};
+
+const httpNote = (row: Row) => {
+  const shown = statusOf(row);
+  return shown === String(row.httpStatus) || (shown === 'OK' && row.httpStatus === 200) ? undefined : `HTTP ${row.httpStatus}`;
+};
+
 const Cell = ({ main, sub, big }: { main: ReactNode; sub?: ReactNode; big: boolean }) =>
   big ? (
     <>
@@ -605,10 +620,10 @@ export default function App() {
                     onClick={() => setSelectedId(r.id)}
                   >
                     <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
-                      <Cell big={bigRows} main={nameOf(r)} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
+                      <Cell big={bigRows} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
                     </td>
                     <td title={statusOf(r)}>
-                      <Cell big={bigRows} main={statusOf(r)} sub={`HTTP ${r.httpStatus}`} />
+                      <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
                     </td>
                     <td>
                       <Cell

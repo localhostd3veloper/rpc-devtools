@@ -363,6 +363,29 @@ tbody tr[aria-selected='true'] {
   font-size: 11px;
 }
 
+.proc-scope {
+  color: var(--text-muted);
+}
+.proc-leaf {
+  color: var(--blue);
+}
+.proc-leaf.grpc-web {
+  color: var(--teal);
+}
+.proc-leaf.connect {
+  color: var(--violet);
+}
+.proc-leaf.plain {
+  color: var(--text);
+}
+tr.failed .proc-scope,
+tr.failed .proc-leaf {
+  color: inherit;
+}
+.state.ok {
+  color: var(--text-muted);
+}
+
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
