@@ -10,13 +10,16 @@
   },
   "dependencies": {
     "@fumadocs/changelog": "^0.1.0",
-    "cn": "^0.5.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "fumadocs-core": "16.20.6",
     "fumadocs-mdx": "16.1.3",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.20.6",
+    "motion": "^15.0.3",
     "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
