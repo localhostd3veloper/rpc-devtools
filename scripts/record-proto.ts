@@ -5,9 +5,10 @@ import { createClient, type Transport } from '@connectrpc/connect';
 import { connectNodeAdapter } from '@connectrpc/connect-node';
 import { createConnectTransport, createGrpcWebTransport } from '@connectrpc/connect-web';
 import type { RawRequest } from '../lib/call.ts';
-import { routes, UserService } from '../demo/connect-service.ts';
+import { UserService } from '../site/lib/demo-rpc/demo_pb.ts';
+import { registerUserService } from '../site/lib/demo-rpc/user-service.ts';
 
-const server = createServer(connectNodeAdapter({ routes }));
+const server = createServer(connectNodeAdapter({ routes: registerUserService }));
 server.listen(0);
 const baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
 

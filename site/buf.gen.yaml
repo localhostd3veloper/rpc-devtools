@@ -1,0 +1,7 @@
+version: v2
+inputs:
+  - directory: ../demo
+plugins:
+  - local: protoc-gen-es
+    out: lib/demo-rpc
+    opt: target=ts

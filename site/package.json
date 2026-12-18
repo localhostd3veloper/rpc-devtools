@@ -6,10 +6,17 @@
     "build": "next build",
     "dev": "next dev",
     "start": "serve out",
-    "types:check": "next typegen && tsc --noEmit"
+    "types:check": "next typegen && tsc --noEmit",
+    "proto": "buf generate",
+    "preview": "next build && wrangler pages dev out"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.4.1",
+    "@connectrpc/connect-web": "^2.4.1",
     "@fumadocs/changelog": "^0.1.0",
+    "@trpc/client": "^11.37.1",
+    "@trpc/server": "^11.37.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fumadocs-core": "16.20.6",
@@ -19,10 +26,13 @@
     "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "superjson": "^2.2.7",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@bufbuild/buf": "^1.76.0",
+    "@bufbuild/protoc-gen-es": "^2.17.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.11",
@@ -31,6 +41,7 @@
     "postcss": "^8.5.34",
     "serve": "^14.2.8",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.176.0"
   }
 }

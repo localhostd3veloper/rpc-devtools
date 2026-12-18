@@ -5,10 +5,11 @@ import { createTRPCClient, httpBatchLink, httpBatchStreamLink, httpLink } from '
 import superjson from 'superjson';
 import { buildRegistry } from '../lib/schema.ts';
 import demoProto from './demo.proto?raw';
-import type { AppRouter } from './trpc-router.ts';
+import { DEMO_RPC_BASE, DEMO_TRPC_ENDPOINT } from '../site/lib/demo-rpc/paths.ts';
+import type { AppRouter } from '../site/lib/demo-rpc/trpc-router.ts';
 
 const UserService = buildRegistry([{ name: 'demo.proto', text: demoProto }]).registry.getService('demo.v1.UserService')!;
-const url = `${location.origin}/api/trpc`;
+const url = `${location.origin}${DEMO_TRPC_ENDPOINT}`;
 const batch = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url, transformer: superjson })] });
 const stream = createTRPCClient<AppRouter>({ links: [httpBatchStreamLink({ url, transformer: superjson })] });
 const single = createTRPCClient<AppRouter>({ links: [httpLink({ url, transformer: superjson })] });
@@ -18,7 +19,7 @@ type Users = {
   listUsers(r: { limit: number }): AsyncIterable<unknown>;
 };
 const users = (transport: Transport) => createClient(UserService, transport) as unknown as Users;
-const baseUrl = location.origin;
+const baseUrl = `${location.origin}${DEMO_RPC_BASE}`;
 const connectJson = users(createConnectTransport({ baseUrl }));
 const connectBinary = users(createConnectTransport({ baseUrl, useBinaryFormat: true }));
 const connectGet = users(createConnectTransport({ baseUrl, useHttpGet: true }));

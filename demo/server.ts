@@ -1,14 +1,33 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { connectNodeAdapter } from '@connectrpc/connect-node';
-import { createHTTPHandler } from '@trpc/server/adapters/standalone';
 import { createServer } from 'vite';
-import { routes } from './connect-service.ts';
-import { appRouter } from './trpc-router.ts';
+import { createDemoRpcHandler } from '../site/lib/demo-rpc/handle-request.ts';
+import { DEMO_RPC_BASE } from '../site/lib/demo-rpc/paths.ts';
+import { appRouter } from '../site/lib/demo-rpc/trpc-router.ts';
 
 const port = Number(process.env.PORT ?? 5180);
-const trpc = createHTTPHandler({ router: appRouter, basePath: '/api/trpc/' });
-const connect = connectNodeAdapter({ routes });
+const handleDemoRpcRequest = createDemoRpcHandler({ trpcRouter: appRouter });
+
+function toFetchRequest(req: IncomingMessage) {
+  const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  return new Request(new URL(req.url ?? '/', `http://${req.headers.host}`), {
+    method: req.method,
+    headers,
+    body: hasBody ? (Readable.toWeb(req) as ReadableStream<Uint8Array>) : undefined,
+    duplex: 'half',
+  } as RequestInit);
+}
+
+async function forwardToDemoRpc(req: IncomingMessage, res: ServerResponse) {
+  const response = await handleDemoRpcRequest(toFetchRequest(req));
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  const reader = response.body?.getReader();
+  for (let read = await reader?.read(); read && !read.done; read = await reader?.read()) res.write(read.value);
+  res.end();
+}
 
 const server = await createServer({
   root: fileURLToPath(new URL('.', import.meta.url)),
@@ -18,8 +37,7 @@ const server = await createServer({
       name: 'rpc-demo-api',
       configureServer(vite) {
         vite.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
-          if (req.url?.startsWith('/api/trpc/')) return void trpc(req, res);
-          if (req.url?.startsWith('/demo.v1.')) return void connect(req, res);
+          if (req.url?.startsWith(`${DEMO_RPC_BASE}/`)) return void forwardToDemoRpc(req, res).catch(next);
           next();
         });
       },
