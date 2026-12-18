@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_WIDTHS, MIN_WIDTH, readWidths, resizeColumns } from './columns.ts';
+import { DEFAULT_WIDTHS, fitColumns, MIN_WIDTH, NAME_SHARE, readWidths, resizeColumns } from './columns.ts';
 
 test('the Name border resizes only Status', () => {
   assert.deepEqual(resizeColumns(DEFAULT_WIDTHS, 0, -30), { ...DEFAULT_WIDTHS, status: 202 });
@@ -18,4 +18,19 @@ test('saved widths fall back to defaults when missing or broken', () => {
   assert.deepEqual(readWidths(null), DEFAULT_WIDTHS);
   assert.deepEqual(readWidths('{oops'), DEFAULT_WIDTHS);
   assert.deepEqual(readWidths('{"status":5,"type":"x"}'), { ...DEFAULT_WIDTHS, status: MIN_WIDTH });
+});
+
+test('fitting leaves wide tables alone', () => {
+  assert.deepEqual(fitColumns(DEFAULT_WIDTHS, 1200), DEFAULT_WIDTHS);
+  assert.deepEqual(fitColumns(DEFAULT_WIDTHS, 0), DEFAULT_WIDTHS);
+});
+
+test('fitting keeps the Name share on narrow tables', () => {
+  for (const total of [700, 500, 300, 120]) {
+    const fitted = fitColumns({ ...DEFAULT_WIDTHS, status: 400 }, total);
+    const sum = Object.values(fitted).reduce((s, w) => s + w, 0);
+    assert.ok(total - sum >= total * NAME_SHARE, `Name too narrow at ${total}`);
+  }
+  const fitted = fitColumns(DEFAULT_WIDTHS, 600);
+  assert.ok(fitted.status < DEFAULT_WIDTHS.status && fitted.time >= MIN_WIDTH);
 });
