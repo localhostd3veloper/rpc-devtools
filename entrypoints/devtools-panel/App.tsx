@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, fitColumns, readWidths, resizeColumns, type Widths } from '@/lib/columns';
+import { portName, PRESERVE_KEY, type CaptureEvent } from '@/lib/capture';
 import { toCurl } from '@/lib/curl';
 import { diff } from '@/lib/diff';
 import { readHar, toRaw, writeHar, type HarEntry } from '@/lib/har';
@@ -29,7 +30,6 @@ type Row = {
 };
 
 const SPLIT_KEY = 'rpc-devtools:split';
-const PRESERVE_KEY = 'rpc-devtools:preserve';
 const BIG_ROWS_KEY = 'rpc-devtools:big-rows';
 const SETTINGS_KEY = 'rpc-devtools:settings-open';
 const WIDTHS_KEY = 'rpc-devtools:columns';
@@ -295,22 +295,19 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onFinished = (har: chrome.devtools.network.Request) => {
-      har.getContent((content, encoding) => {
-        setRows((prev) => [...prev, ...rowsOf(har as HarEntry, registryRef.current, content, encoding)]);
-      });
-    };
-    const onNavigated = () => {
-      if (preserveRef.current) return;
-      setRows([]);
-      setSelectedId(undefined);
-    };
-    chrome.devtools.network.onRequestFinished.addListener(onFinished);
-    chrome.devtools.network.onNavigated.addListener(onNavigated);
-    return () => {
-      chrome.devtools.network.onRequestFinished.removeListener(onFinished);
-      chrome.devtools.network.onNavigated.removeListener(onNavigated);
-    };
+    const port = chrome.runtime.connect({ name: portName(chrome.devtools.inspectedWindow.tabId) });
+    port.onMessage.addListener((events: CaptureEvent[]) => {
+      for (const event of events) {
+        if (event.kind === 'request') {
+          const added = rowsOf(event.entry, registryRef.current, event.content, event.encoding);
+          setRows((prev) => [...prev, ...added]);
+        } else if (!preserveRef.current) {
+          setRows([]);
+          setSelectedId(undefined);
+        }
+      }
+    });
+    return () => port.disconnect();
   }, []);
 
   const visible = useMemo(() => {
