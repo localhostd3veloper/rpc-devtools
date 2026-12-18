@@ -28,14 +28,14 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - Filter by procedure name, protocol or status.
 - The timing breakdown shows queueing, sending, waiting for the server and download.
 - **Raw** shows the query string and bodies exactly as captured.
-- **Open HAR**, or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
-- **Save HAR** writes every captured request to a HAR file that the panel, or the Network panel, can open again. Secrets are masked in the file unless **Show secrets** is ticked.
+- **Open HAR** (the upload arrow), or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
+- **Save HAR** (the download arrow) writes every captured request to a HAR file that the panel, or the Network panel, can open again. Secrets are masked in the file unless **Show secrets** is ticked.
 - **Send › Again** repeats a request from the inspected page, so its cookies apply, and the response lands in the list as a new call. **Send › Edit** lets you change the input of a call before it goes. Binary gRPC-web and Connect calls are re-encoded through the loaded schema. A call taken from a tRPC batch is sent on its own.
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
-- Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets**. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
-- **Big rows** adds a second line to each call with its URL, HTTP status, method and server wait, like Big request rows in the Network panel.
-- Drag the divider to resize the list and the details. When DevTools is narrow, the toolbar wraps onto more rows and the panel stacks vertically. The panel follows the DevTools light or dark theme.
+- Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets** under Settings (the gear). While they are shown, a **Secrets shown** button stays in the toolbar. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
+- **Big rows**, under Settings, adds a second line to each call with its URL, HTTP status, method and server wait, like Big request rows in the Network panel.
+- Drag the divider to resize the list and the details. The Name column keeps at least 40% of the list however narrow the panel gets. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/connect-edit-dark.png">

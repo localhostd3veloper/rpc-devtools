@@ -1,19 +1,29 @@
 ---
 title: Panel controls
-description: The RPC panel's toolbar controls, from filters and schemas to HAR files and secrets, plus what the details of a selected call show and how to lay them out.
+description: The RPC panel's toolbar and settings, from filters and schemas to HAR files and secrets, plus what the details of a selected call show and how to lay them out.
 ---
 
 ## Toolbar
 
 | Control | What it does |
 | ------- | ------------ |
+| Clear | Empties the list |
+| Open HAR (upload arrow) | [Decodes a HAR export](/docs/opening-har-files) |
+| Save HAR (download arrow) | [Saves every captured request](/docs/opening-har-files#saving-a-session) to a HAR file |
 | Filter | Matches procedure names |
 | Protocol and status | Narrow the list to one protocol or status |
+| Preserve log | Keeps calls when the page navigates |
 | Schemas | [Adds protobuf schemas](/docs/adding-schemas) |
-| Open HAR | [Decodes a HAR export](/docs/opening-har-files) |
-| Save HAR | [Saves every captured request](/docs/opening-har-files#saving-a-session) to a HAR file |
+| Settings (gear) | Opens the settings row below |
+
+The settings row holds the options you set once and leave:
+
+| Setting | What it does |
+| ------- | ------------ |
+| All requests | Lists every request, not only tRPC, gRPC-web and Connect calls |
 | Big rows | Adds a second line to each call with its URL, HTTP status, method and server wait |
-| Show secrets | Unmasks [secrets](/docs/sharing-calls#secrets) |
+| Show secrets | Unmasks [secrets](/docs/sharing-calls#secrets). While they are shown, a **Secrets shown** button stays in the toolbar; click it to mask them again. |
+| Theme | Auto follows the DevTools theme, or pick Light or Dark |
 
 ## Call details
 
@@ -28,4 +38,4 @@ description: The RPC panel's toolbar controls, from filters and schemas to HAR f
 
 ## Layout
 
-Drag the divider to resize the list and the details. When DevTools is narrow, the toolbar wraps onto more rows and the panel stacks vertically. The panel follows the DevTools light or dark theme.
+Drag the divider to resize the list and the details, and drag a column border to resize the columns. However narrow the panel gets, the Name column keeps at least 40% of the list's width. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme unless you pick one under Settings.

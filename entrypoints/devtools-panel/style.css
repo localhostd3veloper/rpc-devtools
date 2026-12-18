@@ -70,41 +70,73 @@ body {
   height: 100%;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  min-height: 30px;
-  padding: 4px 8px;
+.toolbar-wrap {
+  container-type: inline-size;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
-
-.toolbar-group {
+.toolbar {
   display: flex;
-  flex-wrap: wrap;
-  flex: 1 1 auto;
   align-items: center;
-  gap: 4px 8px;
+  gap: 4px 6px;
+  min-height: 30px;
+  padding: 3px 6px;
 }
-
-.toolbar-group.filters {
-  flex: 1 1 300px;
+.toolbar.settings {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-left: 10px;
+  border-top: 1px solid var(--line);
 }
-
+.toolbar-sep {
+  flex-shrink: 0;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--line);
+}
+.filters {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 4px 6px;
+}
 .toolbar-end {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-left: auto;
 }
-
-.toolbar-group.settings {
-  flex: 0 1 auto;
-  margin-left: auto;
+.tool.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  padding: 0;
 }
-
+.tool.warn {
+  color: var(--bad);
+  border-color: currentColor;
+}
+.check.theme {
+  gap: 6px;
+  cursor: default;
+}
+@container (max-width: 760px) {
+  .count {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .toolbar:not(.settings) {
+    flex-wrap: wrap;
+  }
+  .filters {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 .tool,
 .select {
   flex-shrink: 0;
@@ -138,8 +170,8 @@ body {
 
 .filter {
   flex: 1 1 140px;
-  max-width: 260px;
-  min-width: 100px;
+  max-width: 320px;
+  min-width: 80px;
   height: 22px;
   padding: 0 6px;
   font: inherit;
@@ -173,7 +205,6 @@ body {
 }
 
 .count {
-  margin-left: auto;
   flex-shrink: 0;
   white-space: nowrap;
   color: var(--text-muted);
