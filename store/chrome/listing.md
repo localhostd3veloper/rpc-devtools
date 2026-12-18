@@ -37,11 +37,10 @@ Working with a call
 • Filter by procedure, protocol or status. The theme follows DevTools, or you can pick light or dark.
 
 Limits
-• Outputs of streamed tRPC batches (httpBatchStreamLink) can't be read, because Chrome drops the body when the link cancels its request. Use httpBatchLink while you debug.
-• DevTools hands requests to extensions only once they finish, so streams appear at the end. Subscriptions over SSE or WebSockets aren't shown.
+• DevTools hands requests to extensions only once they finish. Turn on Live for a site to see streamed tRPC batches (httpBatchStreamLink) as each result arrives; gRPC-web and Connect server streams still appear at the end, and subscriptions over SSE or WebSockets aren't shown.
 
 Privacy
-The extension has no content scripts and reads requests only while its DevTools window is open. Captured requests never leave the browser. The only network access is optional: when you fetch a schema from the Buf Schema Registry, the browser asks for access to buf.build, and the panel sends it the module name and your token, if you give one.
+Captured requests never leave the browser. Site access is optional and asked for one site at a time: buf.build when you fetch a schema from the Buf Schema Registry, which receives the module name and your token if you give one, and the site you are inspecting when you turn on Live. Live runs a script only on the sites you allowed and passes tRPC stream responses only to the panel open on that tab.
 
 Docs: https://rpc-devtools.pages.dev/docs
 Source, MIT licensed: https://github.com/localhostd3veloper/rpc-devtools
@@ -53,6 +52,18 @@ Single purpose:
 
 ```text
 Shows the tRPC, gRPC-web and Connect calls made by the inspected page in a DevTools panel, decoded into readable inputs, outputs and errors.
+```
+
+- Permission justification for `scripting`:
+
+```text
+Used only for Live capture. When the user turns on Live in the panel and grants access to the inspected site, the extension registers a script for that one site that wraps fetch and reads the responses of tRPC streaming requests as they arrive, so the panel can show each result before the request finishes. Nothing is injected into a site the user has not granted.
+```
+
+- Permission justification for the optional host permission `*://*/*`:
+
+```text
+Never requested as a whole. When the user turns on Live, the panel asks for access to the one site being inspected, such as http://localhost/*. The access lets the extension run its Live capture script on that site. Turning Live off gives the access back.
 ```
 
 - Permission justification for the optional host permission `https://buf.build/*`:
