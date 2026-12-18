@@ -46,11 +46,13 @@ const unwrap = (v: unknown) => (isWrapped(v) ? toDisplay(deserialize(v)) : v);
 
 type Declaration = [key: string | number | null, kind: number, chunk: number];
 
-function hydrateJsonl(lines: unknown[]): unknown[] | null {
+type Hydrated = { values: unknown[]; missing: boolean[] };
+
+function hydrateJsonl(lines: unknown[]): Hydrated | null {
   const [head, ...rest] = lines;
   if (!isObject(head) || Array.isArray(head)) return null;
   const keys = Object.keys(head);
-  if (!keys.length || !keys.every((k, i) => k === String(i))) return null;
+  if (!keys.length || !keys.every((k, i) => k === String(i) && Array.isArray(head[k]))) return null;
 
   const chunks = new Map<number, [status: number, encoded: unknown][]>();
   for (const line of rest) {
@@ -58,18 +60,26 @@ function hydrateJsonl(lines: unknown[]): unknown[] | null {
     chunks.set(line[0], [...(chunks.get(line[0]) ?? []), [line[1], line[2]]]);
   }
 
+  let missing = false;
   const hydrate = (encoded: unknown): unknown => {
     if (!Array.isArray(encoded) || !Array.isArray(encoded[0])) return undefined;
     let value: unknown = encoded[0][0];
     for (const [key, kind, chunk] of encoded.slice(1) as Declaration[]) {
       const parts = chunks.get(chunk) ?? [];
+      if (kind === 0 && !parts.length) missing = true;
       const sub = kind === 0 ? hydrate(parts[0]?.[1]) : parts.filter(([status]) => status === 0).map(([, v]) => hydrate(v));
       if (key === null) value = sub;
       else if (isObject(value)) value[key] = sub;
     }
     return value;
   };
-  return keys.map((k) => hydrate(head[k]));
+  const result: Hydrated = { values: [], missing: [] };
+  for (const k of keys) {
+    missing = false;
+    result.values.push(hydrate(head[k]));
+    result.missing.push(missing);
+  }
+  return result;
 }
 
 const byteLength = (s: string) => (latin1(s) ?? utf8(s)).length;
@@ -105,16 +115,36 @@ function nonJsonInput(req: RawRequest): unknown {
 
 type Body = { envelopes: unknown[]; isArray: boolean; deserialized: boolean };
 
-function readBody(text: string): Body | null {
+function readJsonl(lines: unknown[], partial: boolean): Body | null {
+  if (lines.length < (partial ? 1 : 2) || lines.some((line) => line === undefined)) return null;
+  const deserialized = lines.every(isWrapped);
+  const hydrated = hydrateJsonl(deserialized ? lines.map((line) => deserialize(line as Wrapped)) : lines);
+  if (!hydrated) return null;
+  const envelopes = partial ? hydrated.values.map((v, i) => (hydrated.missing[i] ? undefined : v)) : hydrated.values;
+  return { envelopes, isArray: true, deserialized };
+}
+
+function readOpenObject(text: string): Body | null {
+  const cut = text.lastIndexOf('\n');
+  if (!text.startsWith('{') || cut < 0) return null;
+  const body = parse(`${text.slice(0, cut)}}`);
+  if (!isObject(body) || Array.isArray(body) || !Object.keys(body).every((k) => /^\d+$/.test(k))) return null;
+  const envelopes: unknown[] = [];
+  for (const [k, v] of Object.entries(body)) envelopes[Number(k)] = v;
+  return { envelopes: Array.from(envelopes), isArray: true, deserialized: false };
+}
+
+function readBody(text: string, partial: boolean): Body | null {
+  if (partial) {
+    const complete = text.slice(0, text.lastIndexOf('\n') + 1);
+    const jsonl = readJsonl(complete.split('\n').filter((line) => line.trim()).map(parse), true);
+    if (jsonl) return jsonl;
+  }
   const body = parse(text);
   if (Array.isArray(body)) return { envelopes: body, isArray: true, deserialized: false };
   if (isIndexed(body)) return { envelopes: Object.keys(body).map((_, i) => body[i]), isArray: true, deserialized: false };
   if (body !== undefined) return { envelopes: [body], isArray: false, deserialized: false };
-  const lines = text.split('\n').filter((line) => line.trim()).map(parse);
-  if (lines.length < 2 || lines.some((line) => line === undefined)) return null;
-  const deserialized = lines.every(isWrapped);
-  const envelopes = hydrateJsonl(deserialized ? lines.map((line) => deserialize(line as Wrapped)) : lines);
-  return envelopes && { envelopes, isArray: true, deserialized };
+  return (partial && readOpenObject(text)) || readJsonl(text.split('\n').filter((line) => line.trim()).map(parse), false);
 }
 
 export function decodeTrpc(req: RawRequest): Call[] | null {
@@ -122,15 +152,19 @@ export function decodeTrpc(req: RawRequest): Call[] | null {
   const procedures = decodeURIComponent(url.pathname.split('/').pop() ?? '').split(',');
   const batched = url.searchParams.get('batch') === '1';
 
+  const partial = req.streaming !== undefined;
   const dropped = req.responseDropped && !req.responseBody;
-  const body = dropped ? null : readBody(req.responseBody);
+  const body = dropped ? null : readBody(req.responseBody, partial);
+  const arrived = (body?.envelopes ?? []).filter((e) => e !== undefined);
   if (body) {
-    if (!body.envelopes.length || !body.envelopes.every(isEnvelope)) return null;
-    if (batched !== body.isArray || procedures.length !== body.envelopes.length) return null;
-  } else if (!dropped || !/\/trpc\//.test(url.pathname)) {
+    const complete = arrived.length > 0 && arrived.length === body.envelopes.length;
+    if (!arrived.every(isEnvelope) || (!partial && !complete)) return null;
+    if (batched !== body.isArray) return null;
+    if (partial ? body.envelopes.length > procedures.length : procedures.length !== body.envelopes.length) return null;
+  } else if (!(dropped || partial) || !/\/trpc\//.test(url.pathname)) {
     return null;
   }
-  const envelopes = (body?.envelopes ?? []) as Envelope[];
+  const envelopes = (body?.envelopes ?? []) as (Envelope | undefined)[];
 
   const fileInput = req.method === 'POST' && !batched ? nonJsonInput(req) : undefined;
   const rawInput = req.method === 'GET' ? url.searchParams.get('input') : req.requestBody;
@@ -141,7 +175,7 @@ export function decodeTrpc(req: RawRequest): Call[] | null {
   const transformed =
     !body || body.deserialized
       ? inputsWrapped
-      : inputsWrapped && envelopes.every((e) => isWrapped(e.result ? e.result.data : e.error));
+      : inputsWrapped && (arrived as Envelope[]).every((e) => isWrapped(e.result ? e.result.data : e.error));
   const decodeInput = transformed ? unwrap : (v: unknown) => v;
   const decodeResult = body?.deserialized ? toDisplay : decodeInput;
 
@@ -154,6 +188,7 @@ export function decodeTrpc(req: RawRequest): Call[] | null {
       input: fileInput ?? decodeInput(inputOf(i)),
       output: decodeResult(result?.data),
       error: err && { code: err.data?.code ?? String(err.code), message: err.message },
+      ...(partial && envelopes[i] === undefined && { pending: true }),
     };
   });
 }

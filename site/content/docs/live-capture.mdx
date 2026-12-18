@@ -1,0 +1,32 @@
+---
+title: Live capture
+description: Turn on Live for a site to see each result of a streamed tRPC batch as it arrives, including the outputs Chrome drops when httpBatchStreamLink cancels its request.
+---
+
+DevTools hands a request to extensions only once it finishes, and Chrome drops the body of a request that is cancelled. Streamed tRPC batches hit both: results appear only at the end, and `httpBatchStreamLink` cancels its request after the last result, so the outputs are lost.
+
+Live capture reads those responses inside the page instead, as they arrive.
+
+## Turning it on
+
+Choose **Live** in the toolbar. The browser asks for access to the site you are inspecting, such as `http://localhost`. Once you allow it, live capture starts on the open page straight away and on every later visit to that site.
+
+A streamed batch then shows each procedure as soon as the request starts. Each one reads **Waiting** until its result arrives, then fills in. A procedure the stream never answered reads **No result**.
+
+Choose **Live** again to turn it off. The panel gives up its access to the site. Reload the page to take the hook out of it.
+
+## What it captures
+
+| Request | Captured live |
+| ------- | ------------- |
+| tRPC `httpBatchStreamLink`, v11 and v10 | Yes |
+| Other tRPC links, gRPC-web and Connect | No, they show up when they finish, as before |
+| tRPC subscriptions over SSE or WebSockets | Not yet |
+
+## How it works
+
+For each site you allow, the extension registers a small script that runs in the page before the page's own code. It wraps `fetch`. A tRPC streaming request, marked by its `trpc-accept: application/jsonl` or `Accept: application/jsonl` header (`trpc-batch-mode: stream` in v10), gets a copy of its response read alongside the app's, and each chunk goes to the panel. Every other request passes through untouched. The app still gets its response, unchanged.
+
+When DevTools later reports the same request, the panel keeps the live rows and adds the request's timing. If Chrome kept the full body, the panel uses that.
+
+The script runs on the sites you allowed even while DevTools is closed. Nothing is sent anywhere then: chunks only reach a panel that is open on that tab. To stop it completely, turn Live off or remove the site under the extension's **Site access** in `chrome://extensions`.

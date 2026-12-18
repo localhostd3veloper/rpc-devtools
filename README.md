@@ -31,6 +31,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **Open HAR** (the upload arrow), or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
 - **Save HAR** (the download arrow) writes every captured request to a HAR file that the panel, or the Network panel, can open again. Secrets are masked in the file unless **Show secrets** is ticked.
 - **Send › Again** repeats a request from the inspected page, so its cookies apply, and the response lands in the list as a new call. **Send › Edit** lets you change the input of a call before it goes. Binary gRPC-web and Connect calls are re-encoded through the loaded schema. A call taken from a tRPC batch is sent on its own.
+- **Live**, in the toolbar, shows each result of a streamed tRPC batch as it arrives, instead of all at once at the end. It needs access to the site you are inspecting, which the browser asks for when you turn it on, and it also reads the outputs Chrome drops when `httpBatchStreamLink` cancels its request. See [Live capture](https://rpc-devtools.pages.dev/docs/live-capture).
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets** under Settings (the gear). While they are shown, a **Secrets shown** button stays in the toolbar. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
@@ -46,8 +47,8 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 
 ## Known limits
 
-- **`httpBatchStreamLink` outputs are missing.** The link cancels its request as soon as the last result arrives, and Chrome discards the body of a cancelled request; the Network tab shows these requests as "(canceled)". The panel still lists each procedure with its input and explains the gap. To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for a later version, will remove this limit.
-- **Streams appear only after they finish.** DevTools hands a request to extensions only once it is complete, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
+- **`httpBatchStreamLink` outputs need Live.** The link cancels its request as soon as the last result arrives, and Chrome discards the body of a cancelled request; the Network tab shows these requests as "(canceled)". Without Live the panel lists each procedure with its input and explains the gap. Turn on **Live** for the site to read the outputs as they arrive.
+- **Most streams appear only after they finish.** DevTools hands a request to extensions only once it is complete. Live capture covers streamed tRPC batches, but gRPC-web and Connect server streams still show up at the end, and tRPC subscriptions over SSE or WebSockets aren't shown yet.
 - **Schemas come from files.** gRPC server reflection can't run over gRPC-web, so the panel can't fetch a schema by itself. Proto2 groups and editions-only features are read on a best-effort basis.
 - **Lost bodies.** If the page navigates while a request is in flight, Chrome may not keep its body. The panel says so instead of showing an empty view. Turning on Preserve log in the Network tab helps.
 - **Browsers.** Tested in Chrome. The same package runs in Edge, but it hasn't been tested there by hand yet.
@@ -58,7 +59,7 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 
 ## Privacy
 
-Captured requests never leave your browser. The extension asks for `devtools_page`, plus optional access to `https://buf.build` that the browser requests only when you fetch a schema from the Buf Schema Registry. A fetch sends the module name, and your token if you give one, to buf.build; the token isn't saved. There are no content scripts and no telemetry.
+Captured requests never leave your browser. The extension asks for `devtools_page` and `scripting`, which Chrome shows no warning for. Host access is optional and asked for one site at a time: `https://buf.build` when you fetch a schema from the Buf Schema Registry, and the site you are inspecting when you turn on **Live**. A registry fetch sends the module name, and your token if you give one, to buf.build; the token isn't saved. Live capture runs a script only on the sites you allowed, and it passes tRPC stream responses only to the panel open on that tab. There is no telemetry.
 
 ## Development
 

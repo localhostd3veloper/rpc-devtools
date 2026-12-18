@@ -1,4 +1,5 @@
 import type { RawRequest } from './call.ts';
+import { isStreamRequest } from './live.ts';
 import { MASK, isSecretKey, redact, redactText, redactUrl } from './redact.ts';
 
 type Header = { name: string; value: string };
@@ -16,7 +17,7 @@ const headerMap = (headers: Header[] | undefined) => Object.fromEntries((headers
 const bodyExpected = ({ request, response }: HarEntry) =>
   Math.max(response.content?.size ?? 0, response.bodySize ?? 0) > 0 ||
   Boolean(response._error) ||
-  (request.headers ?? []).some((h) => h.name.toLowerCase() === 'trpc-accept' && h.value.includes('jsonl'));
+  isStreamRequest(headerMap(request.headers));
 
 export function toRaw(entry: HarEntry, content = entry.response.content?.text, encoding = entry.response.content?.encoding): RawRequest {
   return {

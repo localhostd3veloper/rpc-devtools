@@ -1,17 +1,25 @@
 ---
 title: Privacy
-description: What the RPC Devtools extension can see, what it stores on your machine, and the one optional permission it asks for. No telemetry, no content scripts.
+description: What the RPC Devtools extension can see, what it stores on your machine, and the optional permissions it asks for. No telemetry, and nothing runs in a page you haven't allowed.
 ---
 
-The manifest asks for the DevTools page, and lists one optional permission:
+The manifest asks for the DevTools page and the scripting API, and lists optional host access:
 
 ```json
 "devtools_page": "devtools.html",
-"optional_host_permissions": ["https://buf.build/*"]
+"permissions": ["scripting"],
+"optional_host_permissions": ["https://buf.build/*", "*://*/*"]
 ```
 
-The browser asks for the optional permission only when you [fetch a schema from the Buf Schema Registry](/docs/adding-schemas#from-the-buf-schema-registry). Until then the extension can't reach any site. It has no content scripts and no telemetry.
+`scripting` lets the extension run its [live capture](/docs/live-capture) script, but only on sites you give it access to. On its own it can't reach any page, and Chrome shows no warning for it.
 
-It reads requests only while its DevTools window is open, and captured requests never leave your browser. Schemas you add and panel settings are kept in the panel's local storage on your machine.
+The browser asks for optional host access in two cases, and only for the one site involved:
+
+- when you [fetch a schema from the Buf Schema Registry](/docs/adding-schemas#from-the-buf-schema-registry), access to `buf.build`,
+- when you turn on [Live](/docs/live-capture) in the toolbar, access to the site you are inspecting.
+
+`*://*/*` in the manifest is the range those requests are allowed to come from; the extension never asks for all sites at once. Until you allow a site, nothing runs in its pages. There is no telemetry.
+
+Captured requests never leave your browser. On a site with live capture on, the script reads the responses of tRPC streaming requests and passes them to the panel open on that tab, and to nothing else. Schemas you add and panel settings are kept in the panel's local storage on your machine.
 
 A registry fetch sends the module name, and your token if you give one, to buf.build. The token is used for that request only and isn't saved. Nothing else is sent to any server.
