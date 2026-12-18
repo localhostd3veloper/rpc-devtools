@@ -22,7 +22,7 @@ Zero config: no npm package, no client hook, no code change. The existing tRPC e
 
 ## Operating Context
 
-The panel lives inside browser DevTools beside Elements, Console and Network, and follows the DevTools light or dark theme. It reads requests through `chrome.devtools.network`, so it only sees calls made while DevTools is open and only once they finish. HAR files from bug reports can be opened in it. Browsers cannot speak native gRPC, so "gRPC" in the browser means gRPC-web or Connect.
+The panel lives inside browser DevTools beside Elements, Console and Network, and follows the DevTools light or dark theme. It reads requests through `chrome.devtools.network`, so it only sees calls made while DevTools is open and only once they finish, except streamed tRPC batches on sites where the user turned on Live, which are read in the page as they arrive. HAR files from bug reports can be opened in it. Browsers cannot speak native gRPC, so "gRPC" in the browser means gRPC-web or Connect.
 
 ## Capabilities and Constraints
 
@@ -30,9 +30,10 @@ The panel lives inside browser DevTools beside Elements, Console and Network, an
 - v2.0.0 (released 15 Dec 2026): send a call again from the page, edit tRPC and Connect JSON inputs before sending, save HAR files, tRPC v10 including its streamed batches, a toolbar that wraps on narrow panels.
 - v2.1.0: fetch schemas from the Buf Schema Registry (public modules, or private ones with a token that isn't saved).
 - v2.2.0: edit binary gRPC-web and Connect calls before sending; the input is encoded with the loaded schema. Needs a schema for the service.
-- Known limits: `httpBatchStreamLink` outputs are lost when the link cancels its request; streams appear only after they finish; no gRPC server reflection over gRPC-web.
-- Permissions: `devtools_page`, plus the optional host permission `https://buf.build/*`, requested only when the user fetches a schema from the Buf Schema Registry. No content scripts, no telemetry.
-- Planned, not shipped: live streams and mocking, a decoder plugin API (v3), a local native-gRPC companion (v4). Do not present these as available.
+- v2.3.0: live capture for streamed tRPC batches (`httpBatchStreamLink`, v11 and v10), opt-in per site from the Live button, which also recovers the outputs Chrome drops when the link cancels; calls are captured from the moment DevTools opens, even before the RPC tab is shown; a one-row toolbar with a settings row, a summary bar with call and failure counts, and a Name column that keeps 40% of the list.
+- Known limits: without Live, `httpBatchStreamLink` outputs are lost when the link cancels its request; gRPC-web and Connect server streams appear only after they finish; tRPC subscriptions over SSE or WebSockets aren't shown; no gRPC server reflection over gRPC-web.
+- Permissions: `devtools_page` and `scripting` (no install warning). Optional host access, requested one site at a time: `https://buf.build/*` when the user fetches a schema from the Buf Schema Registry, and the inspected site when the user turns on Live, which registers a script in that site's pages that wraps `fetch` for tRPC streaming requests only. No telemetry.
+- Planned, not shipped: live gRPC-web and Connect streams, tRPC subscriptions, mocking, a decoder plugin API (v3), a local native-gRPC companion (v4). Do not present these as available.
 - Out of scope by decision: a generic REST inspector, GraphQL, AI explanations of payloads, accounts or a backend, and a React Query view that needs an npm package.
 
 ## Brand Commitments

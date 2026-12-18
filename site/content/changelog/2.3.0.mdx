@@ -1,0 +1,13 @@
+---
+title: 2.3.0
+description: Live capture for streamed tRPC batches, and a panel that fits narrow DevTools.
+version: 2.3.0
+date: 2026-12-18T12:00:00Z
+---
+
+- **Live** in the toolbar shows each result of a streamed tRPC batch (`httpBatchStreamLink`, v11 and v10) as it arrives. Procedures read **Waiting** until their result comes in. It also reads the outputs Chrome used to drop when the link cancels its request. See [Live capture](/docs/live-capture).
+- New permission: `scripting`, which Chrome shows no warning for, plus optional access to the site you are inspecting, asked for only when you turn on Live. Nothing runs in a site you haven't allowed. See [Privacy](/docs/privacy).
+- Calls are captured from the moment DevTools opens. Before, calls that finished while another DevTools tab was showing, before the RPC tab had been opened, were missed.
+- The toolbar fits on one row. Clear, Open HAR and Save HAR are icons, and All requests, Big rows, Show secrets and Theme moved behind the gear. A **Secrets shown** button stays visible while secrets are unmasked.
+- A summary bar under the list counts calls, as **12 / 32 calls** when a filter hides some, and how many failed. Click the failed count to list only failed calls.
+- The Name column keeps at least 40% of the list on narrow panels. Procedure names show their method in the protocol's colour, OK is muted, and the HTTP status line appears only when it adds something.
