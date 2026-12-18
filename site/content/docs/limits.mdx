@@ -1,17 +1,17 @@
 ---
 title: Known limits
-description: What the RPC panel can't show yet, like outputs of streamed tRPC batches and server streams before they finish, and what to do instead while you debug.
+description: What the RPC panel can't show yet, like server streams before they finish and subscriptions, and what to do instead while you debug.
 ---
 
 ## Outputs of streamed tRPC batches
 
-`httpBatchStreamLink` cancels its request once the last result arrives, and Chrome drops the body of a cancelled request. The panel still lists each procedure with its input.
+`httpBatchStreamLink` cancels its request once the last result arrives, and Chrome drops the body of a cancelled request. Without live capture the panel lists each procedure with its input but no output.
 
-To see outputs while you debug, switch that client to `httpBatchLink`. Live capture, planned for a later version, will remove this limit.
+Turn on [Live capture](/docs/live-capture) for the site to read each result as it arrives.
 
 ## Streams appear when they finish
 
-DevTools hands a request to extensions only once it completes, so server streams and streamed batches show up at the end. tRPC subscriptions over SSE or WebSockets aren't shown yet.
+DevTools hands a request to extensions only once it completes. [Live capture](/docs/live-capture) shows streamed tRPC batches as they arrive, but gRPC-web and Connect server streams still show up at the end, and tRPC subscriptions over SSE or WebSockets aren't shown yet.
 
 ## Schemas come from files
 

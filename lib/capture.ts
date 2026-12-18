@@ -1,6 +1,10 @@
 import type { HarEntry } from './har.ts';
+import type { LiveEvent } from './live.ts';
 
-export type CaptureEvent = { kind: 'request'; entry: HarEntry; content?: string; encoding?: string } | { kind: 'navigated' };
+export type CaptureEvent =
+  | { kind: 'request'; entry: HarEntry; content?: string; encoding?: string }
+  | { kind: 'navigated'; url?: string }
+  | { kind: 'live'; event: LiveEvent };
 type Send = (events: CaptureEvent[]) => void;
 
 export const PRESERVE_KEY = 'rpc-devtools:preserve';

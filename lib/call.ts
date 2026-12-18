@@ -8,6 +8,7 @@ export type RawRequest = {
   responseBody: string;
   responseEncoding?: string;
   responseDropped?: boolean;
+  streaming?: 'open' | 'closed';
 };
 
 export type Call = {
@@ -17,4 +18,5 @@ export type Call = {
   output?: unknown;
   error?: { code: string; message: string; details?: unknown[] };
   inferred?: boolean;
+  pending?: boolean;
 };

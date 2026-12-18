@@ -29,9 +29,11 @@ const manifestHead = `{
   "manifest_version": 3,
   "name": "RPC Devtools",
   "description": "Decode tRPC, gRPC-web and Connect …",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "icons": { "16": "icon/16.png", … },
-  "optional_host_permissions": ["https://buf.build/*"],
+  "permissions": ["scripting"],
+  "optional_host_permissions": ["https://buf.build/*", "*://*/*"],
+  "background": { "service_worker": "background.js" },
 `;
 
 const manifestPage = '  "devtools_page": "devtools.html"';
@@ -170,7 +172,7 @@ export default function HomePage() {
         </div>
         <div className="privacy">
           <h3>What it can see</h3>
-          <p>Its manifest has no content scripts and no host access until you fetch a schema from buf.build. The one entry that runs on its own is the DevTools page.</p>
+          <p>Its manifest declares no content scripts and no host access. Access is asked for one site at a time: buf.build when you fetch a schema, and the site you are inspecting when you turn on Live. The DevTools page does the work; the background worker registers the Live capture script for the sites you allowed and passes its data to the panel.</p>
           <pre>
             {manifestHead}
             <mark>{manifestPage}</mark>

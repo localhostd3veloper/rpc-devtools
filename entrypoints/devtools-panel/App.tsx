@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, fitColumns, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { portName, PRESERVE_KEY, type CaptureEvent } from '@/lib/capture';
+import { applyLive, claimHar, isStreamRequest, livePattern, liveSource, type LiveCommand, type LiveRecord } from '@/lib/live';
 import { toCurl } from '@/lib/curl';
 import { diff } from '@/lib/diff';
 import { readHar, toRaw, writeHar, type HarEntry } from '@/lib/har';
@@ -13,7 +14,7 @@ import { buildRegistry, type SchemaSource, type Schemas as Built } from '@/lib/s
 import type { Registry } from '@bufbuild/protobuf';
 import { copyText } from './copy';
 import { saveTheme, savedTheme, type Theme } from './theme';
-import { Ban, Download, Settings, Upload } from 'lucide-react';
+import { Ban, Download, Radio, Settings, Upload } from 'lucide-react';
 import { Body, Value } from './Json';
 import { Schemas } from './Schemas';
 import { Replay } from './Replay';
@@ -44,7 +45,11 @@ const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
 const widthVars = (w: Widths) => Object.fromEntries(COLUMNS.map((c) => [`--w-${c}`, `${w[c]}px`])) as CSSProperties;
 const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
 const statusOf = (row: Row) =>
-  row.call?.error?.code ?? (row.call && !row.req.responseDropped ? 'OK' : String(row.httpStatus));
+  row.call?.pending
+    ? row.req.streaming === 'open'
+      ? 'Waiting'
+      : 'No result'
+    : (row.call?.error?.code ?? (row.call && !row.req.responseDropped ? 'OK' : String(row.httpStatus)));
 const failed = (row: Row) => (row.call ? Boolean(row.call.error) : row.httpStatus >= 400);
 const shortUrl = (row: Row, reveal = false) => {
   const url = new URL(row.req.url);
@@ -60,8 +65,9 @@ function savedSchemas(): { sources: SchemaSource[]; built: Built } {
   }
 }
 
-function rowsOf(entry: HarEntry, registry: Registry, content?: string | null, encoding?: string): Row[] {
+function rowsOf(entry: HarEntry, registry: Registry, content?: string | null, encoding?: string, streaming?: RawRequest['streaming']): Row[] {
   const req = toRaw(entry, content ?? undefined, encoding);
+  if (streaming) Object.assign(req, { streaming, responseDropped: false });
   const base = { req, httpStatus: entry.response.status, time: entry.time, timings: entry.timings as Timings | undefined, started: entry.startedDateTime };
   const calls = decodeRpc(req, registry) ?? decodeTrpc(req);
   return calls
@@ -241,6 +247,9 @@ export default function App() {
   const [showAll, setShowAll] = useState(false);
   const [protocol, setProtocol] = useState<Call['protocol'] | ''>('');
   const [status, setStatus] = useState<'' | 'failed' | 'ok'>('');
+  const [pageUrl, setPageUrl] = useState('');
+  const [liveFor, setLiveFor] = useState<string | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
   const [raw, setRaw] = useState(false);
@@ -309,21 +318,112 @@ export default function App() {
     }
   };
 
+  const liveRecords = useRef(new Map<string, LiveRecord>());
+  const clearRows = () => {
+    liveRecords.current.clear();
+    setRows([]);
+    setSelectedId(undefined);
+  };
+
   useEffect(() => {
+    const showLive = (record: LiveRecord) => {
+      const source = liveSource(record);
+      const fresh = rowsOf(source.entry, registryRef.current, source.content, source.encoding, source.streaming);
+      const old = new Set(record.rowIds);
+      fresh.forEach((row, i) => (row.id = record.rowIds[i] ?? row.id));
+      record.rowIds = fresh.map((row) => row.id);
+      setRows((prev) => {
+        const at = prev.findIndex((row) => old.has(row.id));
+        if (at < 0) return [...prev, ...fresh];
+        const rest = prev.filter((row) => !old.has(row.id));
+        return [...rest.slice(0, at), ...fresh, ...rest.slice(at)];
+      });
+    };
+    const forget = (records: Map<string, LiveRecord>) => {
+      for (const [id, record] of records) if (record.done && record.har) records.delete(id);
+    };
+
     const port = chrome.runtime.connect({ name: portName(chrome.devtools.inspectedWindow.tabId) });
     port.onMessage.addListener((events: CaptureEvent[]) => {
+      const records = liveRecords.current;
       for (const event of events) {
-        if (event.kind === 'request') {
-          const added = rowsOf(event.entry, registryRef.current, event.content, event.encoding);
-          setRows((prev) => [...prev, ...added]);
-        } else if (!preserveRef.current) {
-          setRows([]);
-          setSelectedId(undefined);
+        switch (event.kind) {
+          case 'request': {
+            const record = claimHar(records, event.entry, event.content, event.encoding);
+            if (record) {
+              showLive(record);
+              break;
+            }
+            const added = rowsOf(event.entry, registryRef.current, event.content, event.encoding);
+            setRows((prev) => [...prev, ...added]);
+            break;
+          }
+          case 'live': {
+            const record = applyLive(records, event.event);
+            if (record) showLive(record);
+            break;
+          }
+          case 'navigated':
+            if (event.url) setPageUrl(event.url);
+            if (preserveRef.current) break;
+            records.clear();
+            setRows([]);
+            setSelectedId(undefined);
         }
       }
+      forget(records);
+    });
+    chrome.devtools.inspectedWindow.eval<string>('location.href', (url, error) => {
+      if (!error && typeof url === 'string') setPageUrl(url);
     });
     return () => port.disconnect();
   }, []);
+
+  const pattern = livePattern(pageUrl);
+  const liveHost = pattern ? new URL(pageUrl).hostname : '';
+  const liveOn = pattern !== null && liveFor === pattern;
+
+  useEffect(() => {
+    if (!pattern) return;
+    let current = true;
+    chrome.runtime
+      .sendMessage<LiveCommand, { enabled?: boolean }>({ type: 'live-status', pattern })
+      .then((reply) => current && reply?.enabled && setLiveFor(pattern))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [pattern]);
+
+  const toggleLive = async () => {
+    if (!pattern) return;
+    setLiveBusy(true);
+    try {
+      if (liveOn) {
+        await chrome.runtime.sendMessage<LiveCommand>({ type: 'live-disable', pattern });
+        setLiveFor(null);
+        setMessage(`Live capture is off for ${liveHost}. Reload the page to take the hook out of it.`);
+        return;
+      }
+      const granted = await browser.permissions.request({ origins: [pattern] });
+      if (!granted) {
+        setMessage(`Live capture needs access to ${liveHost}. Nothing was changed.`);
+        return;
+      }
+      const reply = await chrome.runtime.sendMessage<LiveCommand, { enabled?: boolean; error?: string }>({
+        type: 'live-enable',
+        pattern,
+        tabId: chrome.devtools.inspectedWindow.tabId,
+      });
+      if (!reply?.enabled) throw new Error(reply?.error ?? 'The extension did not answer.');
+      setLiveFor(pattern);
+      setMessage(`Live capture is on for ${liveHost}. Streamed tRPC batches now fill in as each result arrives.`);
+    } catch (e) {
+      setMessage(`Live capture didn't start. ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setLiveBusy(false);
+    }
+  };
 
   const visible = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -426,10 +526,7 @@ export default function App() {
             className="tool icon"
             aria-label="Clear"
             title="Clear"
-            onClick={() => {
-              setRows([]);
-              setSelectedId(undefined);
-            }}
+            onClick={clearRows}
             disabled={!rows.length}
           >
             <Ban size={14} />
@@ -491,6 +588,23 @@ export default function App() {
                 Secrets shown
               </button>
             )}
+            <button
+              type="button"
+              className="tool live"
+              aria-pressed={liveOn}
+              disabled={!pattern || liveBusy}
+              onClick={() => void toggleLive()}
+              title={
+                !pattern
+                  ? 'Live capture works on http and https pages'
+                  : liveOn
+                    ? `Live capture is on for ${liveHost}. Click to turn it off.`
+                    : `Show streamed tRPC results on ${liveHost} as they arrive. Asks for access to this site.`
+              }
+            >
+              <Radio size={14} />
+              Live
+            </button>
             <button type="button" className="tool" onClick={() => setSchemasOpen(true)} title="Add .proto files or a descriptor set">
               Schemas{schemas.sources.length > 0 && <span className="tool-count">{schemas.sources.length}</span>}
             </button>
@@ -628,7 +742,7 @@ export default function App() {
                         <Cell big={bigRows} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
                       </td>
                       <td title={statusOf(r)}>
-                        <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
+                        <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' || r.call?.pending ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
                       </td>
                       <td>
                         <Cell
@@ -728,11 +842,11 @@ export default function App() {
 
 const DroppedBody = ({ req }: { req: RawRequest }) => (
   <p className="notice">
-    {req.requestHeaders?.['trpc-accept']?.includes('jsonl')
+    {isStreamRequest(req.requestHeaders ?? {})
       ? `This batch came from httpBatchStreamLink, which cancels its request as soon as the last result arrives.
         Chrome throws away the body of a cancelled request, so the outputs never reach DevTools; the Network tab
-        shows it as "(canceled)". Procedures and inputs are still here. To see outputs, use httpBatchLink while you
-        debug.`
+        shows it as "(canceled)". Procedures and inputs are still here. To see outputs, turn on Live in the toolbar,
+        which reads each result as it arrives, then run the request again.`
       : `Chrome didn't keep this response body, so there's nothing to decode. The Network tab shows the same thing as
         "Failed to load response data". It usually happens when the page navigates or reloads while the request is in
         flight, or when DevTools runs out of buffer for large responses. Turn on Preserve log in the Network tab,
@@ -863,7 +977,11 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, on
             {call.error ? 'Error' : 'Output'}
             {call.inferred && !call.error && <InferredTag onClick={onSchemas} />}
           </h3>
-          {req.responseDropped ? (
+          {call.pending ? (
+            <p className="muted">
+              {req.streaming === 'open' ? 'Waiting for the server to send this result.' : 'The stream ended before this result arrived.'}
+            </p>
+          ) : req.responseDropped ? (
             <DroppedBody req={req} />
           ) : call.error ? (
             <Value value={call.error} label="Error" reveal={reveal} />
