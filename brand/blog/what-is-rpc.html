@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Jakarta;src:url('../../site/fonts/PlusJakartaSans-Variable.woff2') format('woff2');font-weight:200 800}
+@font-face{font-family:'Geist Mono';src:url('../../site/fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900}
+:root{--ink:#0e0f11;--graphite:#1b1c1f;--strip:#151619;--line:#2a2b2f;--bone:#ece9e2;--dim:#a19e97;--ash:#8a8780;--signal:#fc8c45;--trpc:#8ab4f8;--connect:#c58af9;--grpc:#81c995;--fail:#f28b82;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--bone);font-family:Jakarta;-webkit-font-smoothing:antialiased}
+.f{display:none;width:1200px;height:675px;padding:56px 64px;flex-direction:column;position:relative}
+.f:target{display:flex}
+#cover{height:630px}
+.lab{font:500 15px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ash)}
+.t{font-weight:700;font-size:40px;letter-spacing:-.035em;line-height:1.1;margin:10px 0 0}
+.mono{font-family:var(--mono)}
+.box{background:var(--graphite);border-radius:12px;padding:22px 26px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;vertical-align:1px}
+.foot{position:absolute;left:64px;right:64px;bottom:44px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px;letter-spacing:-.02em}
+.foot small{margin-left:auto;font:400 15px var(--mono);color:var(--ash);letter-spacing:0}
+.k{color:var(--signal)}.s{color:var(--grpc)}.c{color:var(--ash)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="m" viewBox="0 0 32 32"><g fill="#FC8C45"><rect x="10" y="4" width="4" height="4"/><rect x="6" y="8" width="4" height="6"/><rect x="2" y="14" width="4" height="4"/><rect x="6" y="18" width="4" height="6"/><rect x="10" y="24" width="4" height="4"/></g><path d="M19 6h.5a3 3 0 0 1 3 3v3.5a3.5 3.5 0 0 0 3.5 3.5a3.5 3.5 0 0 0-3.5 3.5V23a3 3 0 0 1-3 3H19" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#ECE9E2"/></symbol></svg>
+
+<section class="f" id="cover">
+  <div class="lab">What is RPC?</div>
+  <h1 style="font-weight:700;font-size:68px;letter-spacing:-.045em;line-height:1.02;margin:16px 0 0;max-width:15ch">A function call that crosses the network.</h1>
+  <div style="display:grid;grid-template-columns:1fr 150px 1fr;align-items:center;margin-top:52px">
+    <div class="box mono" style="font-size:21px"><div class="lab" style="font-size:13px;margin-bottom:12px">Browser</div><span class="k">await</span> api.user.byId({ id: 42 })</div>
+    <svg viewBox="0 0 150 60" height="60"><line x1="8" y1="22" x2="134" y2="22" stroke="#fc8c45" stroke-width="2.5" stroke-dasharray="6 6"/><path d="M128 15l10 7-10 7" fill="none" stroke="#fc8c45" stroke-width="2.5"/><line x1="142" y1="42" x2="16" y2="42" stroke="#8a8780" stroke-width="2.5" stroke-dasharray="6 6"/><path d="M22 35l-10 7 10 7" fill="none" stroke="#8a8780" stroke-width="2.5"/></svg>
+    <div class="box mono" style="font-size:21px"><div class="lab" style="font-size:13px;margin-bottom:12px">Server</div>byId({ id }) =&gt; db.user.find(id)</div>
+  </div>
+  <div class="foot"><svg width="30" height="30"><use href="#m"/></svg>RPC Devtools<small>tRPC · gRPC · Connect · JSON-RPC</small></div>
+</section>
+
+<section class="f" id="travel" style="height:640px">
+  <div class="lab">How a call travels</div>
+  <svg viewBox="0 0 1072 500" width="1072" height="500" style="margin-top:22px;flex-shrink:0;font-family:'Geist Mono'">
+    <rect x="0" y="0" width="300" height="56" rx="10" fill="#1b1c1f"/><text x="150" y="35" fill="#ece9e2" font-size="22" text-anchor="middle">Your app (browser)</text>
+    <rect x="772" y="0" width="300" height="56" rx="10" fill="#1b1c1f"/><text x="922" y="35" fill="#ece9e2" font-size="22" text-anchor="middle">Server</text>
+    <line x1="150" y1="56" x2="150" y2="490" stroke="#2a2b2f" stroke-width="2"/><line x1="922" y1="56" x2="922" y2="490" stroke="#2a2b2f" stroke-width="2"/>
+    <g font-size="22" fill="#a19e97">
+      <circle cx="150" cy="110" r="7" fill="#fc8c45"/><text x="172" y="116" fill="#ece9e2">1  you call user.byId({ id: 42 })</text>
+      <text x="172" y="166">2  the client library encodes the input</text>
+      <line x1="150" y1="222" x2="910" y2="222" stroke="#fc8c45" stroke-width="2.5"/><path d="M902 214l12 8-12 8" fill="none" stroke="#fc8c45" stroke-width="2.5"/>
+      <text x="536" y="208" text-anchor="middle" fill="#fc8c45">3  HTTP request   {"id":42}</text>
+      <text x="900" y="282" text-anchor="end">4  server decodes it, runs byId()</text>
+      <text x="900" y="322" text-anchor="end">and encodes the return value</text>
+      <line x1="922" y1="380" x2="162" y2="380" stroke="#8a8780" stroke-width="2.5"/><path d="M170 372l-12 8 12 8" fill="none" stroke="#8a8780" stroke-width="2.5"/>
+      <text x="536" y="366" text-anchor="middle" fill="#ece9e2">5  HTTP response   {"id":42,"name":"Ada"}</text>
+      <circle cx="150" cy="450" r="7" fill="#fc8c45"/><text x="172" y="456" fill="#ece9e2">6  the client decodes it, and your await returns</text>
+    </g>
+  </svg>
+</section>
+
+<section class="f" id="rest-vs-rpc" style="height:540px">
+  <div class="lab">REST and RPC</div>
+  <h2 class="t">Both use HTTP. They differ in what the URL names.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:40px">
+    <div class="box"><div style="font-weight:700;font-size:22px">REST names a resource</div><div style="color:var(--dim);font-size:17px;margin:4px 0 20px">and picks an HTTP verb for the action</div>
+      <div class="mono" style="font-size:20px;line-height:2.1"><span class="c">GET</span>    /users/42<br><span class="c">PATCH</span>  /users/42<br><span class="c">POST</span>   /users/42/invites<br><span class="c">DELETE</span> /users/42/sessions</div></div>
+    <div class="box"><div style="font-weight:700;font-size:22px">RPC names a function</div><div style="color:var(--dim);font-size:17px;margin:4px 0 20px">and sends its arguments</div>
+      <div class="mono" style="font-size:20px;line-height:2.1"><span class="k">user.byId</span>({ id: 42 })<br><span class="k">user.rename</span>({ id: 42, name })<br><span class="k">user.invite</span>({ id: 42, email })<br><span class="k">user.signOutEverywhere</span>({ id: 42 })</div></div>
+  </div>
+</section>
+
+<section class="f" id="four-wires" style="height:600px">
+  <div class="lab">One call, four protocols</div>
+  <h2 class="t">Fetch user 42, four ways.</h2>
+  <div style="display:grid;gap:12px;margin-top:28px;font-family:var(--mono);font-size:17px">
+    <div class="box" style="display:grid;grid-template-columns:150px 1fr;padding:18px 24px;row-gap:6px"><b style="font-weight:500"><span class="dot" style="background:var(--trpc)"></span>tRPC</b><span>GET /api/trpc/user.byId?input=%7B%22id%22%3A42%7D</span><span></span><span class="c">JSON, input in the URL</span></div>
+    <div class="box" style="display:grid;grid-template-columns:150px 1fr;padding:18px 24px;row-gap:6px"><b style="font-weight:500"><span class="dot" style="background:var(--connect)"></span>Connect</b><span>POST /user.v1.UserService/GetUser   {"id":42}</span><span></span><span class="c">content-type: application/json</span></div>
+    <div class="box" style="display:grid;grid-template-columns:150px 1fr;padding:18px 24px;row-gap:6px"><b style="font-weight:500"><span class="dot" style="background:var(--grpc)"></span>gRPC-web</b><span>POST /user.v1.UserService/GetUser   <span class="k">00 00 00 00 02</span> 08 2a</span><span></span><span class="c">content-type: application/grpc-web+proto</span></div>
+    <div class="box" style="display:grid;grid-template-columns:150px 1fr;padding:18px 24px;row-gap:6px;background:var(--strip)"><b style="font-weight:500;color:var(--dim)"><span class="dot" style="background:var(--ash)"></span>gRPC</b><span style="color:var(--dim)">HTTP/2 POST /user.v1.UserService/GetUser   <span class="k">00 00 00 00 02</span> 08 2a</span><span></span><span class="c">content-type: application/grpc · server to server, not from a browser</span></div>
+  </div>
+</section>
+
+<section class="f" id="browsers" style="height:620px">
+  <div class="lab">gRPC and the browser</div>
+  <h2 class="t">A web page can't speak gRPC directly.</h2>
+  <svg viewBox="0 0 1072 400" width="1072" height="400" style="margin-top:34px;font-family:'Geist Mono'" font-size="18">
+    <g><rect x="0" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="100" y="52" fill="#ece9e2" text-anchor="middle">Browser</text>
+      <line x1="200" y1="46" x2="860" y2="46" stroke="#f28b82" stroke-width="2.5" stroke-dasharray="7 7"/><text x="530" y="34" fill="#f28b82" text-anchor="middle">gRPC  ✕  fetch can't read HTTP/2 trailers</text>
+      <rect x="872" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="972" y="52" fill="#ece9e2" text-anchor="middle">gRPC server</text></g>
+    <g transform="translate(0 150)"><rect x="0" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="100" y="52" fill="#ece9e2" text-anchor="middle">Browser</text>
+      <line x1="200" y1="46" x2="424" y2="46" stroke="#81c995" stroke-width="2.5"/><path d="M416 38l12 8-12 8" fill="none" stroke="#81c995" stroke-width="2.5"/><text x="312" y="34" fill="#81c995" text-anchor="middle">gRPC-web</text>
+      <rect x="436" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="536" y="42" fill="#ece9e2" text-anchor="middle">Proxy</text><text x="536" y="64" fill="#8a8780" text-anchor="middle" font-size="15">such as Envoy</text>
+      <line x1="636" y1="46" x2="860" y2="46" stroke="#8a8780" stroke-width="2.5"/><path d="M852 38l12 8-12 8" fill="none" stroke="#8a8780" stroke-width="2.5"/><text x="748" y="34" fill="#8a8780" text-anchor="middle">gRPC</text>
+      <rect x="872" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="972" y="52" fill="#ece9e2" text-anchor="middle">gRPC server</text></g>
+    <g transform="translate(0 300)"><rect x="0" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="100" y="52" fill="#ece9e2" text-anchor="middle">Browser</text>
+      <line x1="200" y1="46" x2="860" y2="46" stroke="#c58af9" stroke-width="2.5"/><path d="M852 38l12 8-12 8" fill="none" stroke="#c58af9" stroke-width="2.5"/><text x="530" y="34" fill="#c58af9" text-anchor="middle">Connect or gRPC-web, no proxy</text>
+      <rect x="872" y="10" width="200" height="72" rx="10" fill="#1b1c1f"/><text x="972" y="42" fill="#ece9e2" text-anchor="middle">Connect server</text><text x="972" y="64" fill="#8a8780" text-anchor="middle" font-size="15">also speaks gRPC</text></g>
+  </svg>
+</section>
+</body></html>

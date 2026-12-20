@@ -12,6 +12,7 @@ import { ButtonLink } from './button-link';
 import { MoreLink } from './more-link';
 import { MotionProvider } from './motion-provider';
 import { RevealSection } from './reveal-section';
+import { RpcPrimerSection } from './rpc-primer-section';
 import { SectionTitle } from './section-title';
 import { SiteFooter } from './site-footer';
 
@@ -62,6 +63,8 @@ export default function HomePage() {
           <SectionTitle className="mb-7">What it reads</SectionTitle>
           <Tour />
         </RevealSection>
+
+        <RpcPrimerSection />
 
         <RevealSection className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           <div>

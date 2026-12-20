@@ -24,6 +24,16 @@ const changelog = defineCollections({
   }),
 });
 
+const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  async: false,
+  schema: pageSchema.extend({
+    date: z.iso.date().or(z.date()),
+    image: z.string(),
+  }),
+});
+
 export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),
@@ -33,6 +43,11 @@ export const source = loader({
 export const changelogSource = loader({
   baseUrl: '/changelog',
   source: changelog.toFumadocsSource(),
+});
+
+export const blogSource = loader({
+  baseUrl: '/blog',
+  source: blog.toFumadocsSource(),
 });
 
 export const docsLlms = llms(source, {

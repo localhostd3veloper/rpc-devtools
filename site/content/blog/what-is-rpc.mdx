@@ -1,0 +1,80 @@
+---
+title: What is RPC? tRPC, gRPC, Connect and the rest
+description: RPC lets your code call a function that runs on another machine. What that means, how it differs from REST, and where tRPC, gRPC, gRPC-web, Connect and JSON-RPC fit.
+date: 2026-12-20
+image: /blog/what-is-rpc/cover.png
+---
+
+If your frontend calls `api.user.byId({ id: 42 })` and gets a user back, the function you called ran on a server. You didn't build a URL or parse a response. That is a remote procedure call, or RPC: calling a function on another machine as if it were in your own code.
+
+The idea is old. Andrew Birrell and Bruce Nelson described an implementation at Xerox PARC in 1984, and RPC systems still work the way their paper laid out.
+
+## How a call travels
+
+![Your app calls user.byId, the client library encodes the input and sends an HTTP request, the server runs byId and sends the return value back](/blog/what-is-rpc/travel.png)
+
+A client library stands in for the remote function. When you call it, it encodes the arguments, sends them, and waits. The server decodes them, runs the real function, and sends the return value back the same way.
+
+Two choices make one RPC system different from another: how the data is encoded (JSON text, or a binary format such as Protocol Buffers) and how it is carried (today, almost always HTTP).
+
+One thing never behaves like a local call. The network can be slow or drop out, so a remote function can fail halfway in ways a local one can't. Every RPC library reports this as an error with a status code.
+
+## RPC and REST
+
+![REST names a resource and picks an HTTP verb, such as GET /users/42. RPC names a function and sends its arguments, such as user.byId with id 42](/blog/what-is-rpc/rest-vs-rpc.png)
+
+REST models an API as resources with URLs and uses HTTP verbs for actions: `GET /users/42`, `DELETE /users/42/sessions`. RPC models it as a list of functions: `user.byId`, `user.signOutEverywhere`. Both send HTTP requests. The difference is in how you design and name the API.
+
+REST suits a public API that clients you don't know will call, because anything that speaks HTTP can use it and caches understand `GET`. RPC suits an API where you write both ends and want a server call to read like a function call, often with types shared between client and server.
+
+## The protocols you'll run into
+
+![The same call to fetch user 42 as tRPC, Connect, gRPC-web and gRPC requests](/blog/what-is-rpc/four-wires.png)
+
+### tRPC
+
+tRPC is for apps written in TypeScript on both ends. You write procedures on the server, and the client gets their input and output types through TypeScript inference. There is no schema file and no code generation step.
+
+On the wire it is JSON over HTTP. Queries are `GET` requests with the input in the URL, and mutations are `POST` requests. With `httpBatchLink`, calls made at the same moment go out as one request, such as `/api/trpc/health,user.byId,team.list?batch=1&input=…`.
+
+Many tRPC apps also use superjson, which wraps values so that Dates, Maps and Sets survive the trip through JSON.
+
+### gRPC
+
+Google open-sourced gRPC in 2015. You describe services and messages in a `.proto` file, and a code generator writes clients and servers for each language you use. Messages are Protocol Buffers, a compact binary format, sent over HTTP/2.
+
+The status of a gRPC call arrives in HTTP trailers, headers sent after the body. That works well between backend services. A browser can't make the call at all.
+
+### gRPC-web
+
+![A browser can't call a gRPC server directly. It can call one through a proxy such as Envoy using gRPC-web, or call a Connect server with no proxy](/blog/what-is-rpc/browsers.png)
+
+Browsers don't let JavaScript read HTTP trailers or control HTTP/2 framing. gRPC-web is a variant of gRPC that moves the status into the response body, so a web page can use it. A proxy such as Envoy usually sits between the browser and the gRPC server to translate.
+
+The body is still binary. Each message starts with five bytes: a flag, then four bytes of length. In the figure above, `00 00 00 00 02` means a 2-byte message follows, and `08 2a` is field 1 set to 42.
+
+### Connect
+
+Connect is a set of libraries from Buf, released in 2022. A Connect server speaks gRPC, gRPC-web and the Connect protocol from the same handlers, with the same `.proto` files as gRPC.
+
+The Connect protocol is ordinary HTTP. A unary call is a `POST` with a JSON or binary body, and it works over HTTP/1.1. A browser can call a Connect server with no proxy, and you can call one with `curl`.
+
+### JSON-RPC
+
+JSON-RPC 2.0 is the small one: a JSON object with a `method`, its `params` and an `id`, over any transport. The Language Server Protocol uses it between editors and language tools, and so does the Model Context Protocol. Ethereum nodes expose their API through it too.
+
+## Picking one
+
+| Your situation | Look at |
+| --- | --- |
+| TypeScript on client and server, in one codebase | tRPC |
+| Services in several languages calling each other | gRPC |
+| A web app calling protobuf services | Connect, or gRPC-web behind a proxy |
+| A public API for clients you don't control | REST |
+| A small protocol over a socket or stdin and stdout | JSON-RPC |
+
+## Debugging RPC in the browser
+
+The Network tab understands HTTP, not these protocols. A tRPC batch shows as one request with a percent-encoded URL. gRPC-web bodies show as binary. A gRPC-web call that failed can still show HTTP 200, because the real status is in the body.
+
+I built [RPC Devtools](/) for this. It adds a DevTools tab that shows each tRPC, gRPC-web and Connect call as its own row, with its input, output and error decoded. It's free, and it runs in Chrome.

@@ -16,6 +16,9 @@ export function SiteFooter() {
           <Link href="/docs" className={FOOT_LINK}>
             Docs
           </Link>
+          <Link href="/blog" className={FOOT_LINK}>
+            Blog
+          </Link>
           <Link href="/changelog" className={FOOT_LINK}>
             Changelog
           </Link>
