@@ -1,6 +1,6 @@
 ---
 title: 2.4.0
-description: tRPC subscriptions over SSE and WebSockets, live, with every event and when it arrived.
+description: tRPC subscriptions over SSE and WebSockets, live, with every event and when it arrived, and a Waterfall column for the call list.
 version: 2.4.0
 date: 2026-12-22T12:00:00Z
 ---
@@ -11,3 +11,5 @@ date: 2026-12-22T12:00:00Z
 - Opening a HAR file from the Network panel now reads its WebSocket messages, and Save HAR writes them back, masked like the rest of the file.
 - Copy as JSON and Copy for AI include a subscription's events. Send and Copy as cURL are hidden for calls that went over a WebSocket.
 - No new permission. Live's script now also wraps `EventSource` and `WebSocket`, and passes on only streams and sockets it recognises as tRPC. See [Privacy](/docs/privacy).
+- A new **Waterfall** column puts every call on one time axis, with a ruler in its header. Hover a call to draw its start and end down every row and see which calls ran alongside it and which waited. Hover a bar for its timing by phase. Subscriptions mark each event on their bar. See [Panel controls](/docs/panel#waterfall).
+- The Batch column now says **1 event** instead of **1 events**.
