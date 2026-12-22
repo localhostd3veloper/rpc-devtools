@@ -8,9 +8,19 @@ import { redactUrl } from '@/lib/redact';
 import { decodeTrpc } from '@/lib/trpc';
 import { decodeTrpcSocket } from '@/lib/trpc-socket';
 import { decodeTrpcSse } from '@/lib/trpc-sse';
+import type { Span } from '@/lib/waterfall';
 import { STREAM_STATUS } from './Events';
 
 export type Timings = Partial<Record<'blocked' | 'dns' | 'connect' | 'ssl' | 'send' | 'wait' | 'receive', number>>;
+
+export const PHASES = [
+  ['blocked', 'Queued'],
+  ['dns', 'DNS'],
+  ['connect', 'Connect'],
+  ['send', 'Send'],
+  ['wait', 'Waiting for server'],
+  ['receive', 'Download'],
+] as const;
 
 export type Row = {
   id: number;
@@ -35,6 +45,8 @@ let nextId = 0;
 
 export const ms = (n: number) => `${n < 10 ? n.toFixed(1) : Math.round(n)} ms`;
 
+export const eventCount = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`;
+
 export const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
 
 export const statusOf = ({ call, req, httpStatus }: Row) => {
@@ -45,6 +57,20 @@ export const statusOf = ({ call, req, httpStatus }: Row) => {
 };
 
 export const isQuietOk = ({ call }: Row) => Boolean(call?.pending || call?.stream === 'open');
+
+export const isStillOpen = ({ call, req }: Row) => call?.stream === 'open' || Boolean(call?.pending && req.streaming === 'open');
+
+export function spanOf(row: Row): Span | undefined {
+  const requestStartMs = Date.parse(row.started ?? '');
+  if (Number.isNaN(requestStartMs)) return undefined;
+  return {
+    startMs: requestStartMs + (row.call?.startOffsetMs ?? 0),
+    durationMs: row.time,
+    isOpen: isStillOpen(row),
+    eventOffsetsMs: row.call?.events?.flatMap((event) => (event.at === undefined ? [] : [event.at])) ?? [],
+    phases: row.call?.transport === 'websocket' ? undefined : row.timings,
+  };
+}
 
 export const failed = (row: Row) => (row.call ? Boolean(row.call.error) : row.httpStatus >= 400);
 

@@ -4,13 +4,16 @@ import { saveTheme, savedTheme, type Theme } from './theme';
 
 const BIG_ROWS_KEY = 'rpc-devtools:big-rows';
 const SETTINGS_KEY = 'rpc-devtools:settings-open';
+const WATERFALL_KEY = 'rpc-devtools:waterfall';
 
 const isStored = (key: string) => localStorage.getItem(key) === '1';
+const isNotTurnedOff = (key: string) => localStorage.getItem(key) !== '0';
 
 export function usePanelSettings() {
   const [preserve, setPreserve] = useState(() => isStored(PRESERVE_KEY));
   const [bigRows, setBigRows] = useState(() => isStored(BIG_ROWS_KEY));
   const [settingsOpen, setSettingsOpen] = useState(() => isStored(SETTINGS_KEY));
+  const [waterfall, setWaterfall] = useState(() => isNotTurnedOff(WATERFALL_KEY));
   const [theme, setTheme] = useState(savedTheme);
   const [showAll, setShowAll] = useState(false);
   const [reveal, setReveal] = useState(false);
@@ -25,6 +28,8 @@ export function usePanelSettings() {
     setPreserve: stored(PRESERVE_KEY, setPreserve),
     bigRows,
     setBigRows: stored(BIG_ROWS_KEY, setBigRows),
+    waterfall,
+    setWaterfall: stored(WATERFALL_KEY, setWaterfall),
     settingsOpen,
     setSettingsOpen: stored(SETTINGS_KEY, setSettingsOpen),
     theme,

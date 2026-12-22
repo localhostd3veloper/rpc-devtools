@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_WIDTHS, fitColumns, MIN_WIDTH, NAME_SHARE, readWidths, resizeColumns } from './columns.ts';
+import { DEFAULT_WIDTHS, fitColumns, MIN_WIDTH, NAME_SHARE, readWidths, resizeColumns, WITHOUT_WATERFALL } from './columns.ts';
 
 test('the Name border resizes only Status', () => {
   assert.deepEqual(resizeColumns(DEFAULT_WIDTHS, 0, -30), { ...DEFAULT_WIDTHS, status: 202 });
@@ -43,4 +43,19 @@ test('Status gives way first and Time last', () => {
   const tight = fitColumns(DEFAULT_WIDTHS, 380);
   assert.equal(tight.status, MIN_WIDTH);
   assert.equal(tight.time, DEFAULT_WIDTHS.time);
+});
+
+test('a hidden Waterfall keeps its width and takes no budget', () => {
+  const fitted = fitColumns(DEFAULT_WIDTHS, 700, WITHOUT_WATERFALL);
+  assert.equal(fitted.waterfall, DEFAULT_WIDTHS.waterfall);
+  const sum = WITHOUT_WATERFALL.reduce((s, c) => s + fitted[c], 0);
+  assert.ok(sum <= 700 * (1 - NAME_SHARE));
+  assert.deepEqual(fitColumns(DEFAULT_WIDTHS, 700, WITHOUT_WATERFALL), DEFAULT_WIDTHS);
+});
+
+test('Waterfall gives way after Status', () => {
+  const fitted = fitColumns(DEFAULT_WIDTHS, 640);
+  assert.equal(fitted.status, MIN_WIDTH);
+  assert.ok(fitted.waterfall < DEFAULT_WIDTHS.waterfall && fitted.waterfall > MIN_WIDTH);
+  assert.equal(fitted.batch, DEFAULT_WIDTHS.batch);
 });

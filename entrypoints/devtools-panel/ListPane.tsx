@@ -5,6 +5,7 @@ import { Summary } from './Summary';
 import { useWidth } from './use-layout';
 
 const KEY_STEP: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const WATERFALL_MIN_LIST_PX = 800;
 
 type Props = {
   listed: Row[];
@@ -13,6 +14,7 @@ type Props = {
   selectedId?: number;
   pinnedId?: number;
   big: boolean;
+  waterfall: boolean;
   reveal: boolean;
   message: string;
   onlyFailed: boolean;
@@ -35,7 +37,7 @@ function Empty({ hasRows }: { hasRows: boolean }) {
   );
 }
 
-export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, reveal, message, onlyFailed, onSelect, onDismiss, onDropFile, onOnlyFailed }: Props) {
+export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, waterfall, reveal, message, onlyFailed, onSelect, onDismiss, onDropFile, onOnlyFailed }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const listWidth = useWidth(listRef);
 
@@ -76,7 +78,7 @@ export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, 
           </p>
         )}
         {visible.length ? (
-          <CallList rows={visible} listWidth={listWidth} selectedId={selectedId} pinnedId={pinnedId} big={big} reveal={reveal} onSelect={onSelect} />
+          <CallList rows={visible} listWidth={listWidth} showWaterfall={waterfall && listWidth >= WATERFALL_MIN_LIST_PX} selectedId={selectedId} pinnedId={pinnedId} big={big} reveal={reveal} onSelect={onSelect} />
         ) : (
           <Empty hasRows={hasRows} />
         )}

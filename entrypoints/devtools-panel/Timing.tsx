@@ -1,14 +1,5 @@
 import { Fragment } from 'react';
-import { ms, type Timings } from './rows';
-
-const PHASES = [
-  ['blocked', 'Queued'],
-  ['dns', 'DNS'],
-  ['connect', 'Connect'],
-  ['send', 'Send'],
-  ['wait', 'Waiting for server'],
-  ['receive', 'Download'],
-] as const;
+import { ms, PHASES, type Timings } from './rows';
 
 export function Timing({ timings }: { timings: Timings }) {
   let offset = 0;

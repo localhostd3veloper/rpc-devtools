@@ -78,6 +78,7 @@ export default function App() {
           selectedId={selectedId}
           pinnedId={pinnedId}
           big={settings.bigRows}
+          waterfall={settings.waterfall}
           reveal={settings.reveal}
           message={message}
           onlyFailed={filters.status === 'failed'}

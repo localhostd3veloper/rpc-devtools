@@ -34,5 +34,6 @@ export type Call = {
   transport?: 'sse' | 'websocket';
   events?: StreamEvent[];
   stream?: StreamState;
+  startOffsetMs?: number;
   durationMs?: number;
 };
