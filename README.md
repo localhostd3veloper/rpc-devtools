@@ -35,6 +35,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets** under Settings (the gear). While they are shown, a **Secrets shown** button stays in the toolbar. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
+- The **Waterfall** column puts every call on one time axis, with a ruler in its header. Hover a call to draw its start and end across every row, so you can see which calls ran in parallel and which waited for it; a subscription marks each event on its bar. Turn it off under Settings. It hides while the list is narrower than 800 pixels.
 - **Big rows**, under Settings, adds a second line to each call with its URL, HTTP status, method and server wait, like Big request rows in the Network panel.
 - Drag the divider to resize the list and the details. The Name column keeps at least 40% of the list however narrow the panel gets. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme.
 

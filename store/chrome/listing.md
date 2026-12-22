@@ -34,6 +34,7 @@ Working with a call
 • Pin a call to compare it with another.
 • Open a HAR file to read calls recorded earlier, or save the calls you captured to one.
 • Send a call again from the page, or change its input first.
+• A Waterfall column puts every call on one time axis, so you can see which calls ran in parallel and which waited.
 • Filter by procedure, protocol or status. The theme follows DevTools, or you can pick light or dark.
 
 Limits
