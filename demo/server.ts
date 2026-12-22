@@ -1,9 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { applyWSSHandler } from '@trpc/server/adapters/ws';
 import { createServer } from 'vite';
+import { WebSocketServer } from 'ws';
 import { createDemoRpcHandler } from '../site/lib/demo-rpc/handle-request.ts';
-import { DEMO_RPC_BASE } from '../site/lib/demo-rpc/paths.ts';
+import { DEMO_RPC_BASE, DEMO_TRPC_SOCKET } from '../site/lib/demo-rpc/paths.ts';
 import { appRouter } from '../site/lib/demo-rpc/trpc-router.ts';
 
 const port = Number(process.env.PORT ?? 5180);
@@ -44,6 +46,13 @@ const server = await createServer({
     },
   ],
 });
+const sockets = new WebSocketServer({ noServer: true });
+applyWSSHandler({ wss: sockets, router: appRouter });
+server.httpServer?.on('upgrade', (req, socket, head) => {
+  if (new URL(req.url ?? '/', 'http://demo').pathname !== DEMO_TRPC_SOCKET) return;
+  sockets.handleUpgrade(req, socket, head, (ws) => sockets.emit('connection', ws, req));
+});
+
 await server.listen();
 console.log(`RPC Devtools demo on http://localhost:${port}`);
 console.log('Open DevTools, pick the RPC tab, then press "Run every request".');
