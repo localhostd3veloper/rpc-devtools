@@ -12,6 +12,10 @@ export function SettingsRow({ settings }: { settings: PanelSettings }) {
         <input type="checkbox" checked={settings.bigRows} onChange={(e) => settings.setBigRows(e.target.checked)} />
         Big rows
       </label>
+      <label className="check" title="Put every call on one time axis in a column at the end of the list, so you can see which calls ran in parallel and which waited. Hidden while the list is narrow.">
+        <input type="checkbox" checked={settings.waterfall} onChange={(e) => settings.setWaterfall(e.target.checked)} />
+        Waterfall
+      </label>
       <label className="check" title="Masks values under names like password, token or cookie, and anything shaped like a JWT or Bearer token. It can miss secrets stored under other names, so check before you share a copy.">
         <input type="checkbox" checked={settings.reveal} onChange={(e) => settings.setReveal(e.target.checked)} />
         Show secrets

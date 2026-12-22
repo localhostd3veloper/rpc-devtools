@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import type { Call } from '@/lib/call';
+import type { Bar } from '@/lib/waterfall';
 import { redactUrl } from '@/lib/redact';
 import { transportLabel } from './Events';
-import { failed, httpNote, isQuietOk, ms, nameOf, PROTOCOL, statusOf, type Row } from './rows';
+import { eventCount, failed, httpNote, isQuietOk, ms, nameOf, PROTOCOL, statusOf, type Row } from './rows';
+import { WaterfallCell } from './WaterfallCell';
 
 const Procedure = ({ name, protocol }: { name: string; protocol?: Call['protocol'] }) => {
   const cut = Math.max(name.lastIndexOf('/'), name.lastIndexOf('.')) + 1;
@@ -29,9 +31,9 @@ const stateClass = (row: Row) => {
   return statusOf(row) === 'OK' || isQuietOk(row) ? 'state ok' : 'state';
 };
 
-type Props = { row: Row; selected: boolean; pinned: boolean; big: boolean; reveal: boolean; onSelect: () => void };
+type Props = { row: Row; showWaterfall: boolean; bar?: Bar; selected: boolean; pinned: boolean; big: boolean; reveal: boolean; onSelect: () => void; onHover: () => void };
 
-export function CallRow({ row: r, selected, pinned, big, reveal, onSelect }: Props) {
+export function CallRow({ row: r, showWaterfall, bar, selected, pinned, big, reveal, onSelect, onHover }: Props) {
   const url = new URL(r.req.url);
   return (
     <tr
@@ -40,6 +42,7 @@ export function CallRow({ row: r, selected, pinned, big, reveal, onSelect }: Pro
       data-pinned={pinned || undefined}
       className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
       onClick={onSelect}
+      onMouseEnter={onHover}
     >
       <td className="name" title={reveal ? r.req.url : redactUrl(r.req.url)}>
         <Cell big={big} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={url.host + url.pathname} />
@@ -56,11 +59,12 @@ export function CallRow({ row: r, selected, pinned, big, reveal, onSelect }: Pro
       </td>
       <td className="muted">
         {r.batch && <Cell big={big} main={`${r.batch.index + 1} of ${r.batch.size}`} />}
-        {r.call?.events && <Cell big={big} main={`${r.call.events.length} events`} />}
+        {r.call?.events && <Cell big={big} main={eventCount(r.call.events.length)} />}
       </td>
       <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
         <Cell big={big} main={`${Math.round(r.time)} ms`} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
       </td>
+      {showWaterfall && <WaterfallCell bar={bar} row={r} />}
     </tr>
   );
 }

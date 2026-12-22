@@ -322,6 +322,94 @@ table {
 .w-time {
   width: var(--w-time);
 }
+.w-waterfall {
+  width: max(var(--w-waterfall), 25%);
+}
+
+td.waterfall {
+  position: relative;
+}
+
+.wf-track,
+.wf-ruler {
+  position: absolute;
+  inset: 0 8px;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(var(--wf-grid, 25%) - 1px),
+    color-mix(in srgb, var(--line) 60%, transparent) calc(var(--wf-grid, 25%) - 1px) var(--wf-grid, 25%)
+  );
+}
+
+.wf-label {
+  position: absolute;
+  top: 0;
+  padding-right: 3px;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-100%);
+}
+
+table[data-guides] .wf-track::before,
+table[data-guides='closed'] .wf-track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 1px;
+  background: color-mix(in srgb, var(--blue) 80%, transparent);
+  pointer-events: none;
+}
+
+table[data-guides] .wf-track::before {
+  left: var(--wf-from);
+}
+
+table[data-guides='closed'] .wf-track::after {
+  left: var(--wf-to);
+}
+
+.wf-bar {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  min-width: 2px;
+  height: 8px;
+  margin-top: -4px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.wf-bar.open {
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+.wf-seg {
+  min-width: 1px;
+  background: var(--line);
+}
+
+.wf-seg.wait {
+  background: var(--blue);
+}
+
+tr.failed .wf-seg.wait {
+  background: var(--bad);
+}
+
+.wf-tick {
+  position: absolute;
+  top: 50%;
+  width: 1px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--text);
+  opacity: 0.55;
+}
 
 .col-handle {
   position: absolute;

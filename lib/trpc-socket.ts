@@ -82,6 +82,7 @@ function toCall(exchange: Exchange, socketOpen: boolean): Call {
     procedure: exchange.path,
     input: exchange.input,
     transport: 'websocket' as const,
+    startOffsetMs: exchange.sentAt,
     durationMs: exchange.lastAt - exchange.sentAt,
     ...(exchange.error !== undefined && { error: toTrpcError(exchange.error) }),
   };
