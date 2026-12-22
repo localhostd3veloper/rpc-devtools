@@ -1,6 +1,6 @@
 ---
 title: Known limits
-description: What the RPC panel can't show yet, like server streams before they finish and subscriptions, and what to do instead while you debug.
+description: What the RPC panel can't show yet, like gRPC-web and Connect server streams before they finish, and what to do instead while you debug.
 ---
 
 ## Outputs of streamed tRPC batches
@@ -11,7 +11,7 @@ Turn on [Live capture](/docs/live-capture) for the site to read each result as i
 
 ## Streams appear when they finish
 
-DevTools hands a request to extensions only once it completes. [Live capture](/docs/live-capture) shows streamed tRPC batches as they arrive, but gRPC-web and Connect server streams still show up at the end, and tRPC subscriptions over SSE or WebSockets aren't shown yet.
+DevTools hands a request to extensions only once it completes. [Live capture](/docs/live-capture) shows streamed tRPC batches and tRPC subscriptions over SSE or WebSockets as they arrive, but gRPC-web and Connect server streams still show up at the end. Without Live, subscriptions over SSE show no events and calls over WebSockets don't appear.
 
 ## Schemas come from files
 

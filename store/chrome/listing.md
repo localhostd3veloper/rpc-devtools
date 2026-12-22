@@ -37,10 +37,10 @@ Working with a call
 • Filter by procedure, protocol or status. The theme follows DevTools, or you can pick light or dark.
 
 Limits
-• DevTools hands requests to extensions only once they finish. Turn on Live for a site to see streamed tRPC batches (httpBatchStreamLink) as each result arrives; gRPC-web and Connect server streams still appear at the end, and subscriptions over SSE or WebSockets aren't shown.
+• DevTools hands requests to extensions only once they finish. Turn on Live for a site to see streamed tRPC batches (httpBatchStreamLink) and tRPC subscriptions over SSE or WebSockets as each result arrives; gRPC-web and Connect server streams still appear at the end.
 
 Privacy
-Captured requests never leave the browser. Site access is optional and asked for one site at a time: buf.build when you fetch a schema from the Buf Schema Registry, which receives the module name and your token if you give one, and the site you are inspecting when you turn on Live. Live runs a script only on the sites you allowed and passes tRPC stream responses only to the panel open on that tab.
+Captured requests never leave the browser. Site access is optional and asked for one site at a time: buf.build when you fetch a schema from the Buf Schema Registry, which receives the module name and your token if you give one, and the site you are inspecting when you turn on Live. Live runs a script only on the sites you allowed and passes tRPC stream responses, and the events and messages of streams and sockets it recognises as tRPC, only to the panel open on that tab.
 
 Docs: https://rpc-devtools.pages.dev/docs
 Source, MIT licensed: https://github.com/localhostd3veloper/rpc-devtools
@@ -57,7 +57,7 @@ Shows the tRPC, gRPC-web and Connect calls made by the inspected page in a DevTo
 - Permission justification for `scripting`:
 
 ```text
-Used only for Live capture. When the user turns on Live in the panel and grants access to the inspected site, the extension registers a script for that one site that wraps fetch and reads the responses of tRPC streaming requests as they arrive, so the panel can show each result before the request finishes. Nothing is injected into a site the user has not granted.
+Used only for Live capture. When the user turns on Live in the panel and grants access to the inspected site, the extension registers a script for that one site that wraps fetch, EventSource and WebSocket and reads tRPC streaming responses, subscription events and socket messages as they arrive, so the panel can show each result before the request finishes. Streams and sockets that are not tRPC are never passed on. Nothing is injected into a site the user has not granted.
 ```
 
 - Permission justification for the optional host permission `*://*/*`:
