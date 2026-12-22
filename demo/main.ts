@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
 import { createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport, createGrpcWebTransport } from '@connectrpc/connect-web';
-import { createTRPCClient, httpBatchLink, httpBatchStreamLink, httpLink } from '@trpc/client';
+import { createTRPCClient, createWSClient, httpBatchLink, httpBatchStreamLink, httpLink, httpSubscriptionLink, wsLink } from '@trpc/client';
 import superjson from 'superjson';
 import { buildRegistry } from '../lib/schema.ts';
 import demoProto from './demo.proto?raw';
-import { DEMO_RPC_BASE, DEMO_TRPC_ENDPOINT } from '../site/lib/demo-rpc/paths.ts';
+import { DEMO_RPC_BASE, DEMO_TRPC_ENDPOINT, DEMO_TRPC_SOCKET } from '../site/lib/demo-rpc/paths.ts';
 import type { AppRouter } from '../site/lib/demo-rpc/trpc-router.ts';
 
 const UserService = buildRegistry([{ name: 'demo.proto', text: demoProto }]).registry.getService('demo.v1.UserService')!;
@@ -13,6 +13,35 @@ const url = `${location.origin}${DEMO_TRPC_ENDPOINT}`;
 const batch = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url, transformer: superjson })] });
 const stream = createTRPCClient<AppRouter>({ links: [httpBatchStreamLink({ url, transformer: superjson })] });
 const single = createTRPCClient<AppRouter>({ links: [httpLink({ url, transformer: superjson })] });
+const sse = createTRPCClient<AppRouter>({ links: [httpSubscriptionLink({ url, transformer: superjson })] });
+
+let socket: ReturnType<typeof createTRPCClient<AppRouter>> | undefined;
+const overSocket = () => {
+  socket ??= createTRPCClient<AppRouter>({
+    links: [wsLink({ client: createWSClient({ url: `${location.origin.replace(/^http/, 'ws')}${DEMO_TRPC_SOCKET}` }), transformer: superjson })],
+  });
+  return socket;
+};
+
+type Done = { onComplete: () => void; onError: (error: unknown) => void };
+const until = (start: (done: Done) => unknown) => new Promise<void>((resolve, reject) => void start({ onComplete: resolve, onError: reject }));
+
+const stopAfterTwo = () =>
+  until((done) => {
+    let seen = 0;
+    const subscription = overSocket().clock.ticks.subscribe(
+      { count: 20 },
+      {
+        onData: () => {
+          seen += 1;
+          if (seen < 2) return;
+          subscription.unsubscribe();
+          done.onComplete();
+        },
+        onError: done.onError,
+      },
+    );
+  });
 
 type Users = {
   getUser(r: { id: number }): Promise<unknown>;
@@ -49,6 +78,17 @@ const groups: [string, [string, () => Promise<unknown>][]][] = [
       ['Login that fails (password masked)', () => single.auth.login.mutate({ email: 'ada@example.com', password: 'correct-horse-battery' })],
       ['FormData upload', () => single.upload.form.mutate(reportForm())],
       ['Binary upload (octet-stream)', () => single.upload.bytes.mutate(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]))],
+    ],
+  ],
+  [
+    'tRPC subscriptions (turn on Live)',
+    [
+      ['Over SSE (httpSubscriptionLink)', () => until((done) => sse.clock.ticks.subscribe({ count: 5 }, done))],
+      ['Tracked events over SSE', () => until((done) => sse.clock.feed.subscribe(undefined, done))],
+      ['SSE subscription that fails', () => until((done) => sse.clock.failing.subscribe(undefined, done))],
+      ['Query and mutation over WebSocket (wsLink)', () => Promise.all([overSocket().user.byId.query({ id: 1 }), overSocket().post.add.mutate({ channelId: 'design-review', text: 'Sent over a socket' })])],
+      ['Over WebSocket', () => until((done) => overSocket().clock.ticks.subscribe({ count: 5 }, done))],
+      ['WebSocket, unsubscribed early', stopAfterTwo],
     ],
   ],
   [

@@ -1,9 +1,11 @@
-import { initTRPC, TRPCError } from '@trpc/server';
+import { initTRPC, tracked, TRPCError } from '@trpc/server';
 import { octetInputParser } from '@trpc/server/http';
 import superjson from 'superjson';
 
 const STREAMED_REPORT_DELAY_MS = 600;
 const MAX_TEXT_LENGTH = 280;
+const TICK_INTERVAL_MS = 400;
+const MAX_TICKS = 20;
 
 const t = initTRPC.create({ transformer: superjson, isDev: false });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,8 +70,34 @@ const uploadRouter = t.router({
   bytes: t.procedure.input(octetInputParser).mutation(async ({ input }) => ({ size: (await new Response(input).arrayBuffer()).byteLength })),
 });
 
+function parseTickCount(value: unknown) {
+  const count = fieldOf(value, 'count');
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > MAX_TICKS) throw badRequest(`count must be an integer from 1 to ${MAX_TICKS}`);
+  return { count };
+}
+
+const clockRouter = t.router({
+  ticks: t.procedure.input(parseTickCount).subscription(async function* ({ input, signal }) {
+    for (let n = 1; n <= input.count && !signal?.aborted; n++) {
+      await wait(TICK_INTERVAL_MS);
+      yield { n, at: new Date() };
+    }
+  }),
+  feed: t.procedure.subscription(async function* () {
+    for (const id of ['msg-1', 'msg-2', 'msg-3']) {
+      await wait(TICK_INTERVAL_MS);
+      yield tracked(id, { channel: 'design-review', text: `Message ${id.slice(4)}` });
+    }
+  }),
+  failing: t.procedure.subscription(async function* () {
+    yield { step: 1 };
+    await wait(TICK_INTERVAL_MS);
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Not allowed to watch this channel' });
+  }),
+});
+
 export const landingRouter = t.router(landingProcedures);
-export const appRouter = t.router({ ...landingProcedures, upload: uploadRouter });
+export const appRouter = t.router({ ...landingProcedures, upload: uploadRouter, clock: clockRouter });
 
 export type LandingRouter = typeof landingRouter;
 export type AppRouter = typeof appRouter;
