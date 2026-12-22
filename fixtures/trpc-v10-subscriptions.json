@@ -1,0 +1,238 @@
+{
+  "websocket-superjson": {
+    "method": "GET",
+    "url": "ws://localhost:3000",
+    "status": 101,
+    "responseBody": "",
+    "frames": [
+      {
+        "direction": "send",
+        "text": "{\"id\":1,\"method\":\"query\",\"params\":{\"input\":{\"json\":{\"name\":\"Ada\"}},\"path\":\"greet\"}}",
+        "at": 24
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":1,\"result\":{\"type\":\"data\",\"data\":{\"json\":\"hi Ada\"}}}",
+        "at": 25
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":2,\"method\":\"mutation\",\"params\":{\"input\":{\"json\":{\"a\":2,\"b\":3}},\"path\":\"add\"}}",
+        "at": 27
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":2,\"result\":{\"type\":\"data\",\"data\":{\"json\":5}}}",
+        "at": 27
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":3,\"method\":\"subscription\",\"params\":{\"input\":{\"json\":{\"count\":3}},\"path\":\"ticks\"}}",
+        "at": 28
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"started\"}}",
+        "at": 28
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"n\":1,\"at\":\"2026-12-22T10:00:01.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}}}",
+        "at": 49
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"n\":2,\"at\":\"2026-12-22T10:00:02.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}}}",
+        "at": 69
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"n\":3,\"at\":\"2026-12-22T10:00:03.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}}}",
+        "at": 90
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"stopped\"}}",
+        "at": 90
+      },
+      {
+        "direction": "send",
+        "text": "[{\"id\":3,\"method\":\"subscription.stop\"},{\"id\":4,\"method\":\"subscription\",\"params\":{\"input\":{\"json\":null,\"meta\":{\"values\":[\"undefined\"],\"v\":1}},\"path\":\"failing\"}}]",
+        "at": 91
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"stopped\"}}",
+        "at": 92
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"step\":1}}}}",
+        "at": 92
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"started\"}}",
+        "at": 92
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"error\":{\"json\":{\"message\":\"Not allowed to watch this channel\",\"code\":-32003,\"data\":{\"code\":\"FORBIDDEN\",\"httpStatus\":403,\"path\":\"failing\"}}}}",
+        "at": 112
+      },
+      {
+        "direction": "send",
+        "text": "[{\"id\":4,\"method\":\"subscription.stop\"},{\"id\":5,\"method\":\"subscription\",\"params\":{\"input\":{\"json\":null,\"meta\":{\"values\":[\"undefined\"],\"v\":1}},\"path\":\"forever\"}}]",
+        "at": 114
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"stopped\"}}",
+        "at": 114
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"started\"}}",
+        "at": 114
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"data\",\"data\":{\"json\":1}}}",
+        "at": 134
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"data\",\"data\":{\"json\":2}}}",
+        "at": 154
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":5,\"method\":\"subscription.stop\"}",
+        "at": 156
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"stopped\"}}",
+        "at": 156
+      }
+    ]
+  },
+  "websocket-plain": {
+    "method": "GET",
+    "url": "ws://localhost:3000",
+    "status": 101,
+    "responseBody": "",
+    "frames": [
+      {
+        "direction": "send",
+        "text": "{\"id\":1,\"method\":\"query\",\"params\":{\"input\":{\"name\":\"Ada\"},\"path\":\"greet\"}}",
+        "at": 3
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":1,\"result\":{\"type\":\"data\",\"data\":\"hi Ada\"}}",
+        "at": 3
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":2,\"method\":\"mutation\",\"params\":{\"input\":{\"a\":2,\"b\":3},\"path\":\"add\"}}",
+        "at": 4
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":2,\"result\":{\"type\":\"data\",\"data\":5}}",
+        "at": 4
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":3,\"method\":\"subscription\",\"params\":{\"input\":{\"count\":3},\"path\":\"ticks\"}}",
+        "at": 5
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"started\"}}",
+        "at": 6
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"n\":1,\"at\":\"2026-12-22T10:00:01.000Z\"}}}",
+        "at": 26
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"n\":2,\"at\":\"2026-12-22T10:00:02.000Z\"}}}",
+        "at": 46
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"n\":3,\"at\":\"2026-12-22T10:00:03.000Z\"}}}",
+        "at": 67
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"stopped\"}}",
+        "at": 67
+      },
+      {
+        "direction": "send",
+        "text": "[{\"id\":3,\"method\":\"subscription.stop\"},{\"id\":4,\"method\":\"subscription\",\"params\":{\"path\":\"failing\"}}]",
+        "at": 68
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"stopped\"}}",
+        "at": 68
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"data\",\"data\":{\"step\":1}}}",
+        "at": 68
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"started\"}}",
+        "at": 68
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"error\":{\"message\":\"Not allowed to watch this channel\",\"code\":-32003,\"data\":{\"code\":\"FORBIDDEN\",\"httpStatus\":403,\"path\":\"failing\"}}}",
+        "at": 89
+      },
+      {
+        "direction": "send",
+        "text": "[{\"id\":4,\"method\":\"subscription.stop\"},{\"id\":5,\"method\":\"subscription\",\"params\":{\"path\":\"forever\"}}]",
+        "at": 90
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"stopped\"}}",
+        "at": 90
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"started\"}}",
+        "at": 90
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"data\",\"data\":1}}",
+        "at": 111
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"data\",\"data\":2}}",
+        "at": 130
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":5,\"method\":\"subscription.stop\"}",
+        "at": 131
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"stopped\"}}",
+        "at": 131
+      }
+    ]
+  }
+}

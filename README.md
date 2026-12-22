@@ -11,7 +11,7 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 
 ## What it decodes
 
-- **tRPC v10 and v11:** batched and single requests from `httpBatchLink` and `httpLink`, streamed batches from `httpBatchStreamLink` (`unstable_httpBatchStreamLink` in v10), v11 subscriptions over SSE (`httpSubscriptionLink`) and WebSockets (`wsLink`) with Live on, queries and mutations, FormData and binary inputs sent through `httpLink`, and error envelopes. A batch becomes one row per procedure. superjson values are unwrapped, so Dates, Maps, Sets and BigInts read as values.
+- **tRPC v10 and v11:** batched and single requests from `httpBatchLink` and `httpLink`, streamed batches from `httpBatchStreamLink` (`unstable_httpBatchStreamLink` in v10), subscriptions over WebSockets (`wsLink`) and, in v11, SSE (`httpSubscriptionLink`) with Live on, queries and mutations, FormData and binary inputs sent through `httpLink`, and error envelopes. A batch becomes one row per procedure. superjson values are unwrapped, so Dates, Maps, Sets and BigInts read as values.
 - **Connect:** unary calls in JSON, binary and GET form, and server streams once they finish. Errors show their code, message and details.
 - **gRPC-web:** binary, text and JSON modes, unary calls and server streams. The status and message come from the trailers.
 - **Protobuf without a schema:** binary messages are decoded straight from the wire format. Field numbers are real. Types are guessed (string, nested message, packed numbers, bytes and so on), and the panel labels those calls "inferred".

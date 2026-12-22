@@ -5,7 +5,7 @@ version: 2.4.0
 date: 2026-12-22T12:00:00Z
 ---
 
-- With **Live** on, tRPC v11 subscriptions show up as soon as they connect, over SSE (`httpSubscriptionLink`) or a WebSocket (`wsLink`). Each subscription is one row, and its details list every event in order with the time it arrived and the id of tracked events. See [Live capture](/docs/live-capture#subscriptions).
+- With **Live** on, tRPC subscriptions show up as soon as they connect, over SSE (`httpSubscriptionLink`, v11) or a WebSocket (`wsLink`, v10 and v11). Each subscription is one row, and its details list every event in order with the time it arrived and the id of tracked events. See [Live capture](/docs/live-capture#subscriptions).
 - A subscription's status reads **Open**, **Ended**, **Stopped** (the page unsubscribed), **Closed** (the connection dropped) or the error code the server ended it with. The Batch column counts its events, and the Type column says SSE or WebSocket.
 - Queries and mutations sent over a WebSocket get a row each, with their input and output.
 - Opening a HAR file from the Network panel now reads its WebSocket messages, and Save HAR writes them back, masked like the rest of the file.
