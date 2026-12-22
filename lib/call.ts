@@ -1,3 +1,7 @@
+export type Frame = { direction: 'send' | 'receive'; text: string; at: number };
+
+export type TimelineMark = { offset: number; at: number };
+
 export type RawRequest = {
   method: string;
   url: string;
@@ -9,14 +13,26 @@ export type RawRequest = {
   responseEncoding?: string;
   responseDropped?: boolean;
   streaming?: 'open' | 'closed';
+  timeline?: TimelineMark[];
+  frames?: Frame[];
 };
+
+export type CallError = { code: string; message: string; details?: unknown[] };
+
+export type StreamEvent = { at?: number; id?: string; data?: unknown };
+
+export type StreamState = 'open' | 'ended' | 'stopped' | 'closed';
 
 export type Call = {
   protocol: 'trpc' | 'grpc-web' | 'connect';
   procedure: string;
   input?: unknown;
   output?: unknown;
-  error?: { code: string; message: string; details?: unknown[] };
+  error?: CallError;
   inferred?: boolean;
   pending?: boolean;
+  transport?: 'sse' | 'websocket';
+  events?: StreamEvent[];
+  stream?: StreamState;
+  durationMs?: number;
 };

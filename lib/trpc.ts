@@ -2,11 +2,11 @@ import superjson from 'superjson';
 import type { Call, RawRequest } from './call.ts';
 import { hex, latin1, utf8 } from './envelope.ts';
 
-type ErrorShape = { message: string; code: number; data?: { code?: string } };
+export type ErrorShape = { message: string; code: number; data?: { code?: string } };
 type Envelope = { result?: { data?: unknown }; error?: unknown };
 type Wrapped = { json: unknown; meta?: unknown };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 const isEnvelope = (v: unknown): v is Envelope =>
   isObject(v) && Object.keys(v).length === 1 && ('result' in v || 'error' in v);
@@ -14,10 +14,10 @@ const isEnvelope = (v: unknown): v is Envelope =>
 const isIndexed = (v: unknown): v is Record<string, unknown> =>
   isObject(v) && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => /^\d+$/.test(k));
 
-const isWrapped = (v: unknown): v is Wrapped =>
+export const isWrapped = (v: unknown): v is Wrapped =>
   isObject(v) && 'json' in v && Object.keys(v).every((k) => k === 'json' || k === 'meta');
 
-const parse = (text: string | null | undefined): unknown => {
+export const parse = (text: string | null | undefined): unknown => {
   if (text == null || text === '') return undefined;
   try {
     return JSON.parse(text);
@@ -42,7 +42,7 @@ function toDisplay(value: unknown): unknown {
 }
 
 const deserialize = (v: Wrapped) => superjson.deserialize(v as Parameters<typeof superjson.deserialize>[0]);
-const unwrap = (v: unknown) => (isWrapped(v) ? toDisplay(deserialize(v)) : v);
+export const unwrap = (v: unknown) => (isWrapped(v) ? toDisplay(deserialize(v)) : v);
 
 type Declaration = [key: string | number | null, kind: number, chunk: number];
 

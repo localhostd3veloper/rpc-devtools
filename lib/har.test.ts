@@ -72,3 +72,27 @@ test('a save masks secrets in headers, bodies and JSON query inputs unless they 
   assert.equal(shown.url, req.url);
   assert.equal(shown.requestBody, req.requestBody);
 });
+
+test('WebSocket messages in a HAR file become frames, and saving writes them back', () => {
+  const started = '2026-12-22T10:00:00.000Z';
+  const socketEntry = {
+    request: { method: 'GET', url: 'ws://localhost:3000/' },
+    response: { status: 101 },
+    time: 0,
+    startedDateTime: started,
+    _webSocketMessages: [
+      { type: 'send' as const, time: 1797933600.005, opcode: 1, data: '{"id":1,"method":"query","params":{"path":"greet","input":{"password":"hunter2"}}}' },
+      { type: 'receive' as const, time: 1797933600.012, opcode: 2, data: 'binary' },
+    ],
+  };
+  const raw = toRaw(socketEntry);
+  assert.equal(raw.frames?.length, 1);
+  assert.equal(raw.frames?.[0]?.direction, 'send');
+  assert.ok(Math.abs((raw.frames?.[0]?.at ?? 0) - 5) < 0.01);
+
+  const [saved] = readHar(writeHar([{ req: raw, time: 12, started }], false, 'test'));
+  const [message] = saved!._webSocketMessages!;
+  assert.equal(message?.type, 'send');
+  assert.ok(!message?.data.includes('hunter2'));
+  assert.equal(toRaw(saved!).frames?.length, 1);
+});

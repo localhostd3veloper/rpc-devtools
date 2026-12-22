@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import type { Call, RawRequest } from '@/lib/call';
 import { COLUMNS, DEFAULT_WIDTHS, fitColumns, readWidths, resizeColumns, type Widths } from '@/lib/columns';
 import { portName, PRESERVE_KEY, type CaptureEvent } from '@/lib/capture';
-import { applyLive, claimHar, isStreamRequest, livePattern, liveSource, type LiveCommand, type LiveRecord } from '@/lib/live';
+import { applyLive, claimHar, isStreamRequest, livePattern, liveSource, type LiveCommand, type LiveRecord, type LiveSource } from '@/lib/live';
 import { toCurl } from '@/lib/curl';
 import { diff } from '@/lib/diff';
 import { readHar, toRaw, writeHar, type HarEntry } from '@/lib/har';
@@ -10,6 +10,8 @@ import { redact, redactText, redactUrl } from '@/lib/redact';
 import { decodeConnect } from '@/lib/connect';
 import { decodeGrpcWeb } from '@/lib/grpc-web';
 import { decodeTrpc } from '@/lib/trpc';
+import { decodeTrpcSocket } from '@/lib/trpc-socket';
+import { decodeTrpcSse } from '@/lib/trpc-sse';
 import { buildRegistry, type SchemaSource, type Schemas as Built } from '@/lib/schema';
 import type { Registry } from '@bufbuild/protobuf';
 import { copyText } from './copy';
@@ -18,6 +20,7 @@ import { Ban, Download, Radio, Settings, Upload } from 'lucide-react';
 import { Body, Value } from './Json';
 import { Schemas } from './Schemas';
 import { Replay } from './Replay';
+import { Events, STREAM_STATUS, STREAM_SUMMARY, transportLabel } from './Events';
 
 type Row = {
   id: number;
@@ -44,12 +47,13 @@ let nextId = 0;
 const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
 const widthVars = (w: Widths) => Object.fromEntries(COLUMNS.map((c) => [`--w-${c}`, `${w[c]}px`])) as CSSProperties;
 const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
-const statusOf = (row: Row) =>
-  row.call?.pending
-    ? row.req.streaming === 'open'
-      ? 'Waiting'
-      : 'No result'
-    : (row.call?.error?.code ?? (row.call && !row.req.responseDropped ? 'OK' : String(row.httpStatus)));
+const statusOf = ({ call, req, httpStatus }: Row) => {
+  if (call?.pending) return req.streaming === 'open' ? 'Waiting' : 'No result';
+  if (call?.error) return call.error.code;
+  if (call?.stream) return STREAM_STATUS[call.stream];
+  return call && !req.responseDropped ? 'OK' : String(httpStatus);
+};
+const isQuietOk = ({ call }: Row) => Boolean(call?.pending || call?.stream === 'open');
 const failed = (row: Row) => (row.call ? Boolean(row.call.error) : row.httpStatus >= 400);
 const shortUrl = (row: Row, reveal = false) => {
   const url = new URL(row.req.url);
@@ -65,14 +69,15 @@ function savedSchemas(): { sources: SchemaSource[]; built: Built } {
   }
 }
 
-function rowsOf(entry: HarEntry, registry: Registry, content?: string | null, encoding?: string, streaming?: RawRequest['streaming']): Row[] {
+function rowsOf({ entry, content, encoding, streaming, timeline }: Partial<LiveSource> & { entry: HarEntry }, registry: Registry): Row[] {
   const req = toRaw(entry, content ?? undefined, encoding);
   if (streaming) Object.assign(req, { streaming, responseDropped: false });
+  if (timeline) req.timeline = timeline;
   const base = { req, httpStatus: entry.response.status, time: entry.time, timings: entry.timings as Timings | undefined, started: entry.startedDateTime };
-  const calls = decodeRpc(req, registry) ?? decodeTrpc(req);
-  return calls
-    ? calls.map((call, index) => ({ ...base, id: nextId++, call, batch: calls.length > 1 ? { index, size: calls.length } : undefined }))
-    : [{ ...base, id: nextId++ }];
+  const calls = decodeRpc(req, registry) ?? decodeTrpcSocket(req) ?? decodeTrpcSse(req) ?? decodeTrpc(req);
+  if (!calls) return [{ ...base, id: nextId++ }];
+  const batched = calls.length > 1 && !calls[0]?.transport;
+  return calls.map((call, index) => ({ ...base, id: nextId++, call, time: call.durationMs ?? base.time, batch: batched ? { index, size: calls.length } : undefined }));
 }
 
 const decodeRpc = (req: RawRequest, registry: Registry) => decodeGrpcWeb(req, registry) ?? decodeConnect(req, registry);
@@ -187,7 +192,13 @@ function Compare({ pinned, row, reveal, onShow }: { pinned: Row; row: Row; revea
 function asJson(row: Row, reveal: boolean) {
   const { call, req } = row;
   const value = call
-    ? { protocol: call.protocol, procedure: call.procedure, input: call.input, ...(call.error ? { error: call.error } : { output: call.output }) }
+    ? {
+        protocol: call.protocol,
+        procedure: call.procedure,
+        input: call.input,
+        ...(call.events ? { stream: call.stream, events: call.events } : {}),
+        ...(call.error ? { error: call.error } : call.events ? {} : { output: call.output }),
+      }
     : { method: req.method, url: req.url, status: row.httpStatus, requestBody: req.requestBody, responseBody: req.responseBody };
   return JSON.stringify(reveal ? value : redact(value), null, 2);
 }
@@ -226,16 +237,17 @@ function forAi(row: Row, reveal: boolean) {
     const text = (t: string) => (reveal ? t : redactText(t));
     return [`${req.method} ${reveal ? req.url : redactUrl(req.url)} returned HTTP ${row.httpStatus} in ${Math.round(row.time)} ms.`, '', 'Request body:', req.requestBody ? text(req.requestBody) : '(empty)', '', 'Response body:', req.responseBody ? text(req.responseBody) : '(empty)'].join('\n');
   }
-  const outcome = call.error ? `failed with ${call.error.code}` : 'succeeded';
+  const outcome = call.error ? `failed with ${call.error.code}` : call.stream ? STREAM_SUMMARY[call.stream] : 'succeeded';
+  const via = call.transport ? `over ${transportLabel(call)}` : `HTTP ${req.method} ${row.httpStatus}`;
+  const events = call.events ? ['', `Events (${call.events.length}):`, json(call.events)] : [];
   return [
-    `${PROTOCOL[call.protocol].label} ${PROTOCOL[call.protocol].unit} \`${call.procedure}\` ${outcome} (HTTP ${req.method} ${row.httpStatus}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
+    `${PROTOCOL[call.protocol].label} ${call.stream ? 'subscription' : PROTOCOL[call.protocol].unit} \`${call.procedure}\` ${outcome} (${via}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
     `Endpoint: ${shortUrl(row)}`,
     '',
     'Input:',
     call.input === undefined ? '(none)' : json(call.input),
-    '',
-    call.error ? 'Error:' : 'Output:',
-    json(call.error ?? call.output),
+    ...events,
+    ...(call.error || !call.events ? ['', call.error ? 'Error:' : 'Output:', json(call.error ?? call.output)] : []),
   ].join('\n');
 }
 
@@ -278,7 +290,7 @@ export default function App() {
     if (!file) return;
     try {
       const entries = readHar(await file.text());
-      const added = entries.flatMap((entry) => rowsOf(entry, registryRef.current));
+      const added = entries.flatMap((entry) => rowsOf({ entry }, registryRef.current));
       setRows((prev) => [...prev, ...added]);
       const calls = added.filter((r) => r.call).length;
       setMessage(`Opened ${file.name}: ${calls} ${calls === 1 ? 'call' : 'calls'} from ${entries.length} ${entries.length === 1 ? 'request' : 'requests'}.`);
@@ -328,7 +340,7 @@ export default function App() {
   useEffect(() => {
     const showLive = (record: LiveRecord) => {
       const source = liveSource(record);
-      const fresh = rowsOf(source.entry, registryRef.current, source.content, source.encoding, source.streaming);
+      const fresh = rowsOf(source, registryRef.current);
       const old = new Set(record.rowIds);
       fresh.forEach((row, i) => (row.id = record.rowIds[i] ?? row.id));
       record.rowIds = fresh.map((row) => row.id);
@@ -346,31 +358,34 @@ export default function App() {
     const port = chrome.runtime.connect({ name: portName(chrome.devtools.inspectedWindow.tabId) });
     port.onMessage.addListener((events: CaptureEvent[]) => {
       const records = liveRecords.current;
+      const touched = new Set<LiveRecord>();
       for (const event of events) {
         switch (event.kind) {
           case 'request': {
             const record = claimHar(records, event.entry, event.content, event.encoding);
             if (record) {
-              showLive(record);
+              touched.add(record);
               break;
             }
-            const added = rowsOf(event.entry, registryRef.current, event.content, event.encoding);
+            const added = rowsOf(event, registryRef.current);
             setRows((prev) => [...prev, ...added]);
             break;
           }
           case 'live': {
             const record = applyLive(records, event.event);
-            if (record) showLive(record);
+            if (record) touched.add(record);
             break;
           }
           case 'navigated':
             if (event.url) setPageUrl(event.url);
             if (preserveRef.current) break;
             records.clear();
+            touched.clear();
             setRows([]);
             setSelectedId(undefined);
         }
       }
+      touched.forEach(showLive);
       forget(records);
     });
     chrome.devtools.inspectedWindow.eval<string>('location.href', (url, error) => {
@@ -417,7 +432,7 @@ export default function App() {
       });
       if (!reply?.enabled) throw new Error(reply?.error ?? 'The extension did not answer.');
       setLiveFor(pattern);
-      setMessage(`Live capture is on for ${liveHost}. Streamed tRPC batches now fill in as each result arrives.`);
+      setMessage(`Live capture is on for ${liveHost}. Streamed tRPC batches and subscriptions now fill in as each result arrives.`);
     } catch (e) {
       setMessage(`Live capture didn't start. ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -599,7 +614,7 @@ export default function App() {
                   ? 'Live capture works on http and https pages'
                   : liveOn
                     ? `Live capture is on for ${liveHost}. Click to turn it off.`
-                    : `Show streamed tRPC results on ${liveHost} as they arrive. Asks for access to this site.`
+                    : `Show streamed tRPC results and subscription events on ${liveHost} as they arrive. Asks for access to this site.`
               }
             >
               <Radio size={14} />
@@ -742,16 +757,19 @@ export default function App() {
                         <Cell big={bigRows} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={new URL(r.req.url).host + new URL(r.req.url).pathname} />
                       </td>
                       <td title={statusOf(r)}>
-                        <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' || r.call?.pending ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
+                        <Cell big={bigRows} main={<span className={failed(r) ? 'state bad' : statusOf(r) === 'OK' || isQuietOk(r) ? 'state ok' : 'state'}>{statusOf(r)}</span>} sub={httpNote(r)} />
                       </td>
                       <td>
                         <Cell
                           big={bigRows}
                           main={r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}
-                          sub={r.call ? r.req.method : undefined}
+                          sub={r.call ? (transportLabel(r.call) ?? r.req.method) : undefined}
                         />
                       </td>
-                      <td className="muted">{r.batch && <Cell big={bigRows} main={`${r.batch.index + 1} of ${r.batch.size}`} />}</td>
+                      <td className="muted">
+                        {r.batch && <Cell big={bigRows} main={`${r.batch.index + 1} of ${r.batch.size}`} />}
+                        {r.call?.events && <Cell big={bigRows} main={`${r.call.events.length} events`} />}
+                      </td>
                       <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
                         <Cell big={bigRows} main={`${Math.round(r.time)} ms`} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
                       </td>
@@ -931,7 +949,7 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, on
                 ['JSON', 'Copy the decoded call as JSON', () => asJson(row, reveal)],
                 ['cURL', 'Copy the request as a cURL command', () => toCurl(req, reveal)],
               ] as const
-            ).map(([label, title, text]) => (
+            ).filter(([label]) => label !== 'cURL' || call?.transport !== 'websocket').map(([label, title, text]) => (
               <button key={label} type="button" title={title} onClick={() => setCopied(copyText(text()) ? label : '')}>
                 <span className="swap" data-on={copied === label}>
                   <span>{label}</span>
@@ -950,7 +968,7 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, on
               {isPinned ? 'Pinned' : 'Pin'}
             </button>
           </div>
-          <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} registry={registry} />
+          {!call?.transport && <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} registry={registry} />}
         </div>
         <p className="meta">
           <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>
@@ -973,22 +991,28 @@ function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, on
         <>
           <h3>Input{call.inferred && <InferredTag onClick={onSchemas} />}</h3>
           {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" reveal={reveal} />}
-          <h3>
-            {call.error ? 'Error' : 'Output'}
-            {call.inferred && !call.error && <InferredTag onClick={onSchemas} />}
-          </h3>
-          {call.pending ? (
-            <p className="muted">
-              {req.streaming === 'open' ? 'Waiting for the server to send this result.' : 'The stream ended before this result arrived.'}
-            </p>
-          ) : req.responseDropped ? (
-            <DroppedBody req={req} />
-          ) : call.error ? (
-            <Value value={call.error} label="Error" reveal={reveal} />
-          ) : call.output === undefined ? (
-            <p className="muted">No output</p>
+          {call.events ? (
+            <Events call={call} req={req} reveal={reveal} />
           ) : (
-            <Value value={call.output} label="Output" reveal={reveal} />
+            <>
+              <h3>
+                {call.error ? 'Error' : 'Output'}
+                {call.inferred && !call.error && <InferredTag onClick={onSchemas} />}
+              </h3>
+              {call.pending ? (
+                <p className="muted">
+                  {req.streaming === 'open' ? 'Waiting for the server to send this result.' : 'The connection ended before this result arrived.'}
+                </p>
+              ) : req.responseDropped ? (
+                <DroppedBody req={req} />
+              ) : call.error ? (
+                <Value value={call.error} label="Error" reveal={reveal} />
+              ) : call.output === undefined ? (
+                <p className="muted">No output</p>
+              ) : (
+                <Value value={call.output} label="Output" reveal={reveal} />
+              )}
+            </>
           )}
         </>
       ) : (

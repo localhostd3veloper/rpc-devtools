@@ -1,4 +1,5 @@
-import type { RawRequest } from './call.ts';
+import type { Frame, RawRequest } from './call.ts';
+import { fromSocketMessages, toSocketMessages, type SocketMessage } from './frames.ts';
 import { isStreamRequest } from './live.ts';
 import { MASK, isSecretKey, redact, redactText, redactUrl } from './redact.ts';
 
@@ -10,6 +11,7 @@ export type HarEntry = {
   time: number;
   timings?: object;
   startedDateTime?: string;
+  _webSocketMessages?: SocketMessage[];
 };
 
 const headerMap = (headers: Header[] | undefined) => Object.fromEntries((headers ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
@@ -19,7 +21,13 @@ const bodyExpected = ({ request, response }: HarEntry) =>
   Boolean(response._error) ||
   isStreamRequest(headerMap(request.headers));
 
+function framesOf({ _webSocketMessages: messages, startedDateTime }: HarEntry): Frame[] | undefined {
+  if (!Array.isArray(messages)) return undefined;
+  return fromSocketMessages(messages, Date.parse(startedDateTime ?? '') || (messages[0]?.time ?? 0) * 1000);
+}
+
 export function toRaw(entry: HarEntry, content = entry.response.content?.text, encoding = entry.response.content?.encoding): RawRequest {
+  const frames = framesOf(entry);
   return {
     method: entry.request.method,
     url: entry.request.url,
@@ -30,6 +38,7 @@ export function toRaw(entry: HarEntry, content = entry.response.content?.text, e
     responseBody: content ?? '',
     responseEncoding: encoding || undefined,
     responseDropped: !content && bodyExpected(entry),
+    ...(frames && { frames }),
   };
 }
 
@@ -64,9 +73,11 @@ function maskUrl(raw: string) {
 export function writeHar(captured: Captured[], reveal: boolean, version: string): string {
   const text = (body: string | undefined) => (reveal || body === undefined ? body : redactText(body));
   const entries = captured.map(({ req, time, timings, started }) => {
+    const startedAt = started ?? new Date(0).toISOString();
+    const frames = req.frames?.map((frame) => ({ ...frame, text: text(frame.text) ?? '' }));
     const responseBody = req.responseDropped ? undefined : req.responseEncoding ? req.responseBody : text(req.responseBody);
     return {
-      startedDateTime: started ?? new Date(0).toISOString(),
+      startedDateTime: startedAt,
       time,
       request: {
         method: req.method,
@@ -98,6 +109,7 @@ export function writeHar(captured: Captured[], reveal: boolean, version: string)
         bodySize: -1,
         ...(req.responseDropped && { _error: 'DevTools did not keep this response body' }),
       },
+      ...(frames && { _webSocketMessages: toSocketMessages(frames, Date.parse(startedAt)) }),
       cache: {},
       timings: timings ?? { send: 0, wait: time, receive: 0 },
     };
