@@ -1,0 +1,173 @@
+{
+  "sse-superjson": {
+    "method": "GET",
+    "url": "http://localhost:3000/api/trpc/ticks?input=%7B%22json%22%3A%7B%22count%22%3A3%7D%7D",
+    "status": 200,
+    "requestHeaders": {
+      "accept": "text/event-stream"
+    },
+    "responseHeaders": {
+      "content-type": "text/event-stream"
+    },
+    "responseBody": "event: connected\ndata: {}\n\n\ndata: {\"json\":{\"n\":1,\"at\":\"2026-12-22T10:00:01.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}\n\n\ndata: {\"json\":{\"n\":2,\"at\":\"2026-12-22T10:00:02.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}\n\n\ndata: {\"json\":{\"n\":3,\"at\":\"2026-12-22T10:00:03.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}\n\n\nevent: return\ndata: \n\n\n"
+  },
+  "sse-plain": {
+    "method": "GET",
+    "url": "http://localhost:3000/api/trpc/ticks?input=%7B%22count%22%3A2%7D",
+    "status": 200,
+    "requestHeaders": {
+      "accept": "text/event-stream"
+    },
+    "responseHeaders": {
+      "content-type": "text/event-stream"
+    },
+    "responseBody": "event: connected\ndata: {}\n\n\ndata: {\"n\":1,\"at\":\"2026-12-22T10:00:01.000Z\"}\n\n\ndata: {\"n\":2,\"at\":\"2026-12-22T10:00:02.000Z\"}\n\n\nevent: return\ndata: \n\n\n"
+  },
+  "sse-tracked": {
+    "method": "GET",
+    "url": "http://localhost:3000/api/trpc/feed",
+    "status": 200,
+    "requestHeaders": {
+      "accept": "text/event-stream"
+    },
+    "responseHeaders": {
+      "content-type": "text/event-stream"
+    },
+    "responseBody": "event: connected\ndata: {}\n\n\ndata: {\"json\":{\"text\":\"message msg-1\"}}\nid: msg-1\n\n\ndata: {\"json\":{\"text\":\"message msg-2\"}}\nid: msg-2\n\n\nevent: return\ndata: \n\n\n"
+  },
+  "sse-error": {
+    "method": "GET",
+    "url": "http://localhost:3000/api/trpc/failing",
+    "status": 200,
+    "requestHeaders": {
+      "accept": "text/event-stream"
+    },
+    "responseHeaders": {
+      "content-type": "text/event-stream"
+    },
+    "responseBody": "event: connected\ndata: {}\n\n\ndata: {\"json\":{\"step\":1}}\n\n\nevent: serialized-error\ndata: {\"json\":{\"message\":\"Not allowed to watch this channel\",\"code\":-32003,\"data\":{\"code\":\"FORBIDDEN\",\"httpStatus\":403,\"path\":\"failing\"}}}\n\n\n"
+  },
+  "websocket": {
+    "method": "GET",
+    "url": "ws://localhost:3000",
+    "status": 101,
+    "responseBody": "",
+    "frames": [
+      {
+        "direction": "send",
+        "text": "{\"id\":1,\"method\":\"query\",\"params\":{\"input\":{\"json\":{\"name\":\"Ada\"}},\"path\":\"greet\"}}",
+        "at": 5
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":1,\"result\":{\"type\":\"data\",\"data\":{\"json\":\"hi Ada\"}}}",
+        "at": 8
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":2,\"method\":\"mutation\",\"params\":{\"input\":{\"json\":{\"a\":2,\"b\":3}},\"path\":\"add\"}}",
+        "at": 9
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":2,\"result\":{\"type\":\"data\",\"data\":{\"json\":5}}}",
+        "at": 10
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":3,\"method\":\"subscription\",\"params\":{\"input\":{\"json\":{\"count\":3}},\"path\":\"ticks\"}}",
+        "at": 11
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"started\"}}",
+        "at": 11
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"n\":1,\"at\":\"2026-12-22T10:00:01.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}}}",
+        "at": 31
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"n\":2,\"at\":\"2026-12-22T10:00:02.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}}}",
+        "at": 51
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"n\":3,\"at\":\"2026-12-22T10:00:03.000Z\"},\"meta\":{\"values\":{\"at\":[\"Date\"]},\"v\":1}}}}",
+        "at": 71
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":3,\"result\":{\"type\":\"stopped\"}}",
+        "at": 71
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":3,\"method\":\"subscription.stop\"}",
+        "at": 71
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":4,\"method\":\"subscription\",\"params\":{\"input\":{\"json\":null,\"meta\":{\"values\":[\"undefined\"],\"v\":1}},\"path\":\"failing\"}}",
+        "at": 73
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"started\"}}",
+        "at": 73
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"data\",\"data\":{\"json\":{\"step\":1}}}}",
+        "at": 73
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"error\":{\"json\":{\"message\":\"Not allowed to watch this channel\",\"code\":-32003,\"data\":{\"code\":\"FORBIDDEN\",\"httpStatus\":403,\"path\":\"failing\"}}}}",
+        "at": 94
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":4,\"method\":\"subscription.stop\"}",
+        "at": 94
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":4,\"result\":{\"type\":\"stopped\"}}",
+        "at": 94
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":5,\"method\":\"subscription\",\"params\":{\"input\":{\"json\":null,\"meta\":{\"values\":[\"undefined\"],\"v\":1}},\"path\":\"forever\"}}",
+        "at": 95
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"started\"}}",
+        "at": 96
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"data\",\"data\":{\"json\":1}}}",
+        "at": 116
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"data\",\"data\":{\"json\":2}}}",
+        "at": 136
+      },
+      {
+        "direction": "send",
+        "text": "{\"id\":5,\"method\":\"subscription.stop\"}",
+        "at": 136
+      },
+      {
+        "direction": "receive",
+        "text": "{\"id\":5,\"result\":{\"type\":\"stopped\"}}",
+        "at": 156
+      }
+    ]
+  }
+}

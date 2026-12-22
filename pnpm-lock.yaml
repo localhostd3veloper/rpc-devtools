@@ -44,10 +44,10 @@ importers:
         version: 4.3.5(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))
       '@trpc/client':
         specifier: ^11.36.15
-        version: 11.36.15(@trpc/server@11.36.15(typescript@5.9.3))(typescript@5.9.3)
+        version: 11.36.15(@trpc/server@11.36.15(@types/ws@8.18.2)(typescript@5.9.3))(typescript@5.9.3)
       '@trpc/server':
         specifier: ^11.36.15
-        version: 11.36.15(typescript@5.9.3)
+        version: 11.36.15(@types/ws@8.18.2)(typescript@5.9.3)
       '@types/chrome':
         specifier: ^0.3.10
         version: 0.3.10
@@ -57,6 +57,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.3.0(@types/react@19.3.4)
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
       '@wxt-dev/module-react':
         specifier: ^1.1.5
         version: 1.2.2(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))(wxt@0.21.5(eslint@9.39.4(jiti@2.7.0))(rolldown@1.4.0)(typescript@5.9.3)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))(web-ext@10.10.0(jiti@2.7.0)))
@@ -72,6 +75,9 @@ importers:
       web-ext:
         specifier: ^10.5.0
         version: 10.10.0(jiti@2.7.0)
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
       wxt:
         specifier: ^0.21.3
         version: 0.21.5(eslint@9.39.4(jiti@2.7.0))(rolldown@1.4.0)(typescript@5.9.3)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))(web-ext@10.10.0(jiti@2.7.0))
@@ -508,6 +514,9 @@ packages:
 
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@vitejs/plugin-react@6.3.1':
     resolution: {integrity: sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==}
@@ -2089,6 +2098,18 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   wsl-utils@1.0.1:
     resolution: {integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==}
     engines: {node: '>=20'}
@@ -2439,14 +2460,16 @@ snapshots:
 
   '@topcli/prompts@4.0.0': {}
 
-  '@trpc/client@11.36.15(@trpc/server@11.36.15(typescript@5.9.3))(typescript@5.9.3)':
+  '@trpc/client@11.36.15(@trpc/server@11.36.15(@types/ws@8.18.2)(typescript@5.9.3))(typescript@5.9.3)':
     dependencies:
-      '@trpc/server': 11.36.15(typescript@5.9.3)
+      '@trpc/server': 11.36.15(@types/ws@8.18.2)(typescript@5.9.3)
       typescript: 5.9.3
 
-  '@trpc/server@11.36.15(typescript@5.9.3)':
+  '@trpc/server@11.36.15(@types/ws@8.18.2)(typescript@5.9.3)':
     dependencies:
       typescript: 5.9.3
+    optionalDependencies:
+      '@types/ws': 8.18.2
 
   '@types/chrome@0.3.10':
     dependencies:
@@ -2473,6 +2496,10 @@ snapshots:
   '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.4
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 26.6.12
 
   '@vitejs/plugin-react@6.3.1(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))':
     dependencies:
@@ -3957,6 +3984,8 @@ snapshots:
       ansi-styles: 6.2.3
       string-width: 7.2.0
       strip-ansi: 7.2.0
+
+  ws@8.23.4: {}
 
   wsl-utils@1.0.1:
     dependencies:
