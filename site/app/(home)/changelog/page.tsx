@@ -15,6 +15,7 @@ export default function Page() {
     const MDX = page.data.body;
     return {
       id: page.data.version,
+      url: `/changelog/${page.data.version}`,
       title: page.data.title,
       date: new Date(page.data.date),
       versions: [{ name: 'rpc-devtools', version: page.data.version }],
