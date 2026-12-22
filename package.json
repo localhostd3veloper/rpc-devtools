@@ -47,5 +47,12 @@
     "ws": "^8.23.4",
     "wxt": "^0.21.3"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0",
+      "onFail": "download"
+    }
+  },
   "packageManager": "pnpm@10.30.0"
 }
