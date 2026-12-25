@@ -12,7 +12,7 @@ const phaseLines = (row: Row) =>
       });
 
 const describe = (bar: Bar, row: Row) => {
-  const events = row.call?.events?.length ? `, ${eventCount(row.call.events.length)}` : '';
+  const events = row.call?.events?.length ? `, ${eventCount(row.call)}` : '';
   const total = bar.isOpen ? `Still open${events}` : `Took ${ms(row.time)}${events}`;
   return [startLine(bar), total, ...phaseLines(row)].join('\n');
 };

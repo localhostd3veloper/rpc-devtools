@@ -5,7 +5,7 @@ import { redactUrl } from '@/lib/redact';
 import { asJson, forAi } from './call-text';
 import { copyText } from './copy';
 import { Replay } from './Replay';
-import { failed, nameOf, shortUrl, statusOf, type Row } from './rows';
+import { duration, failed, isStillOpen, nameOf, shortUrl, statusOf, type Row } from './rows';
 
 const COPIED_MS = 1500;
 
@@ -45,6 +45,11 @@ function CopyButtons({ row, reveal }: { row: Row; reveal: boolean }) {
     </div>
   );
 }
+
+const statusClass = (row: Row) => {
+  if (failed(row)) return 'status bad';
+  return isStillOpen(row) ? 'status live' : 'status';
+};
 
 type Props = {
   row: Row;
@@ -95,11 +100,14 @@ export function DetailHead({ row, reveal, raw, onRaw, onClose, isPinned, onPin, 
         {!call?.transport && <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} registry={registry} />}
       </div>
       <p className="meta">
-        <span className={failed(row) ? 'status bad' : 'status'}>{statusOf(row)}</span>
+        <span className={statusClass(row)}>
+          {isStillOpen(row) && <span className="live-dot" aria-hidden="true" />}
+          {statusOf(row)}
+        </span>
         <span>
           {req.method} {row.httpStatus}
         </span>
-        <span>{Math.round(row.time)} ms</span>
+        <span>{duration(row.time)}</span>
         {row.batch && (
           <span>
             {row.batch.index + 1} of {row.batch.size} in batch

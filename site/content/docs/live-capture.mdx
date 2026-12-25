@@ -37,6 +37,10 @@ This works for requests sent with `fetch`, which is what connect-web uses. Googl
 
 A gRPC-web request looks the same whether the method streams or not. If you have [added the schema](/docs/adding-schemas), the panel knows which it is. Without one, it treats a finished call with a single message as a unary call.
 
+## Reading a long stream
+
+Each event or message is one line with its position, arrival time and a preview. Choose a line to open it, or **Expand all**. Hover the time to see how long it came after the one before. While a stream is open, **Follow** keeps the newest line in view until you scroll up. The panel shows the latest 100 lines and has a button to load earlier ones.
+
 ## Turning it off
 
 Choose **Live** again to turn it off. The panel gives up its access to the site. Reload the page to take the hook out of it.

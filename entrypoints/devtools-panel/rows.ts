@@ -9,7 +9,7 @@ import { decodeTrpc } from '@/lib/trpc';
 import { decodeTrpcSocket } from '@/lib/trpc-socket';
 import { decodeTrpcSse } from '@/lib/trpc-sse';
 import type { Span } from '@/lib/waterfall';
-import { STREAM_STATUS } from './Events';
+import { eventNoun, STREAM_STATUS } from './Events';
 
 export type Timings = Partial<Record<'blocked' | 'dns' | 'connect' | 'ssl' | 'send' | 'wait' | 'receive', number>>;
 
@@ -45,7 +45,12 @@ let nextId = 0;
 
 export const ms = (n: number) => `${n < 10 ? n.toFixed(1) : Math.round(n)} ms`;
 
-export const eventCount = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`;
+export const duration = (durationMs: number) => (durationMs >= 1000 ? `${(durationMs / 1000).toFixed(2)} s` : `${Math.round(durationMs)} ms`);
+
+export const eventCount = (call: Call) => {
+  const count = call.events?.length ?? 0;
+  return `${count} ${eventNoun(call)}${count === 1 ? '' : 's'}`;
+};
 
 export const nameOf = (row: Row) => row.call?.procedure ?? new URL(row.req.url).pathname;
 

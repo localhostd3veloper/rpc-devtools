@@ -3,7 +3,7 @@ import type { Call } from '@/lib/call';
 import type { Bar } from '@/lib/waterfall';
 import { redactUrl } from '@/lib/redact';
 import { transportLabel } from './Events';
-import { eventCount, failed, httpNote, isQuietOk, ms, nameOf, PROTOCOL, statusOf, type Row } from './rows';
+import { duration, eventCount, failed, httpNote, isQuietOk, isStillOpen, ms, nameOf, PROTOCOL, statusOf, type Row } from './rows';
 import { WaterfallCell } from './WaterfallCell';
 
 const Procedure = ({ name, protocol }: { name: string; protocol?: Call['protocol'] }) => {
@@ -27,6 +27,7 @@ const Cell = ({ main, sub, big }: { main: ReactNode; sub?: ReactNode; big: boole
   );
 
 const stateClass = (row: Row) => {
+  if (isStillOpen(row)) return 'state live';
   if (failed(row)) return 'state bad';
   return statusOf(row) === 'OK' || isQuietOk(row) ? 'state ok' : 'state';
 };
@@ -48,7 +49,7 @@ export function CallRow({ row: r, showWaterfall, bar, selected, pinned, big, rev
         <Cell big={big} main={<Procedure name={nameOf(r)} protocol={r.call?.protocol} />} sub={url.host + url.pathname} />
       </td>
       <td title={statusOf(r)}>
-        <Cell big={big} main={<span className={stateClass(r)}>{statusOf(r)}</span>} sub={httpNote(r)} />
+        <Cell big={big} main={<span className={stateClass(r)}>{isStillOpen(r) && <span className="live-dot" aria-hidden="true" />}{statusOf(r)}</span>} sub={httpNote(r)} />
       </td>
       <td>
         <Cell
@@ -57,12 +58,12 @@ export function CallRow({ row: r, showWaterfall, bar, selected, pinned, big, rev
           sub={r.call ? (transportLabel(r.call) ?? r.req.method) : undefined}
         />
       </td>
-      <td className="muted">
+      <td className="muted" title={r.call?.events && eventCount(r.call)}>
         {r.batch && <Cell big={big} main={`${r.batch.index + 1} of ${r.batch.size}`} />}
-        {r.call?.events && <Cell big={big} main={eventCount(r.call.events.length)} />}
+        {r.call?.events && <Cell big={big} main={eventCount(r.call).replace('message', 'msg')} />}
       </td>
       <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
-        <Cell big={big} main={`${Math.round(r.time)} ms`} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
+        <Cell big={big} main={duration(r.time)} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
       </td>
       {showWaterfall && <WaterfallCell bar={bar} row={r} />}
     </tr>
