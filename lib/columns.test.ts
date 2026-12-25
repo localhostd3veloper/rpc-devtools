@@ -8,7 +8,7 @@ test('the Name border resizes only Status', () => {
 });
 
 test('an inner border moves width between its two neighbours', () => {
-  assert.deepEqual(resizeColumns(DEFAULT_WIDTHS, 2, 10), { ...DEFAULT_WIDTHS, type: 102, batch: 54 });
+  assert.deepEqual(resizeColumns(DEFAULT_WIDTHS, 2, 10), { ...DEFAULT_WIDTHS, type: 102, batch: DEFAULT_WIDTHS.batch - 10 });
   const squeezed = resizeColumns(DEFAULT_WIDTHS, 3, 500);
   assert.equal(squeezed.time, MIN_WIDTH);
   assert.equal(squeezed.batch + squeezed.time, DEFAULT_WIDTHS.batch + DEFAULT_WIDTHS.time);

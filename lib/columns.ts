@@ -3,7 +3,7 @@ export const WITHOUT_WATERFALL = COLUMNS.filter((c) => c !== 'waterfall');
 export type Column = (typeof COLUMNS)[number];
 export type Widths = Record<Column, number>;
 
-export const DEFAULT_WIDTHS: Widths = { status: 172, type: 92, batch: 64, time: 64, waterfall: 140 };
+export const DEFAULT_WIDTHS: Widths = { status: 172, type: 92, batch: 80, time: 64, waterfall: 140 };
 export const MIN_WIDTH = 40;
 const MAX_WIDTH = 600;
 
