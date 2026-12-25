@@ -1,6 +1,6 @@
 {
   "name": "rpc-devtools",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "description": "Decode tRPC, gRPC-web and Connect calls in DevTools. Batches split per procedure, superjson unwrapped, protobuf read with no schema.",
   "type": "module",

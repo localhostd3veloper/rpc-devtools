@@ -1,0 +1,14 @@
+---
+title: 2.5.0
+description: Connect and gRPC-web server streams, live, a stream view that stays readable at hundreds of messages, and a fix for unmasked passwords in some copies.
+version: 2.5.0
+date: 2026-12-25T08:35:00Z
+---
+
+- With **Live** on, Connect and gRPC-web server streams show up as soon as the server answers, and list each message with the time it arrived. This covers requests sent with `fetch`, as connect-web does. Google's `grpc-web` client uses XMLHttpRequest, so its streams still appear when they finish. See [Live capture](/docs/live-capture#connect-and-grpc-web-streams).
+- Each event or message in a stream is now one line with its position, time and a preview. Choose a line to open it, or **Expand all**. **Follow** keeps the newest in view while the stream is open. This applies to tRPC subscriptions too.
+- A stream that fails shows its error above its messages.
+- Fixed: Raw, Save HAR and Copy as cURL showed passwords and other named secrets from Connect streams and gRPC-web calls in JSON mode. They are now masked like the rest. If you shared a HAR file or cURL command of such a call from an earlier version, check it for secrets.
+- Fixed: with Live on, two overlapping calls to the same URL could swap their timings.
+- Times of a second or more now read in seconds, such as **2.04 s**.
+- No new permission. On sites where Live is on, its script now also passes Connect streams and gRPC-web calls, with their request bodies, to the panel. See [Privacy](/docs/privacy).
