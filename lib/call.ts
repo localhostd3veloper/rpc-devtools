@@ -2,6 +2,8 @@ export type Frame = { direction: 'send' | 'receive'; text: string; at: number };
 
 export type TimelineMark = { offset: number; at: number };
 
+export type Streaming = 'open' | 'stopped' | 'closed';
+
 export type RawRequest = {
   method: string;
   url: string;
@@ -12,7 +14,7 @@ export type RawRequest = {
   responseBody: string;
   responseEncoding?: string;
   responseDropped?: boolean;
-  streaming?: 'open' | 'closed';
+  streaming?: Streaming;
   timeline?: TimelineMark[];
   frames?: Frame[];
 };

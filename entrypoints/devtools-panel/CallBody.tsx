@@ -1,5 +1,6 @@
 import type { Call, RawRequest } from '@/lib/call';
 import { isStreamRequest } from '@/lib/live';
+import { readableBody } from '@/lib/rpc-stream';
 import { Events } from './Events';
 import { Body, Value } from './Json';
 
@@ -71,9 +72,9 @@ export function RawExchange({ req, reveal }: { req: RawRequest; reveal: boolean 
         </>
       )}
       <h3>Request body</h3>
-      <Body text={req.requestBody} label="Request body" reveal={reveal} />
+      <Body text={readableBody(req, req.requestBody ?? '')} label="Request body" reveal={reveal} />
       <h3>Response body{req.responseEncoding === 'base64' ? ' (base64)' : ''}</h3>
-      {req.responseDropped ? <DroppedBody req={req} /> : <Body text={req.responseBody} label="Response body" reveal={reveal} />}
+      {req.responseDropped ? <DroppedBody req={req} /> : <Body text={readableBody(req, req.responseBody)} label="Response body" reveal={reveal} />}
     </>
   );
 }

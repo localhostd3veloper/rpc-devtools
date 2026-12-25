@@ -45,7 +45,7 @@ const stopAfterTwo = () =>
 
 type Users = {
   getUser(r: { id: number }): Promise<unknown>;
-  listUsers(r: { limit: number }): AsyncIterable<unknown>;
+  listUsers(r: { limit: number }, options?: { signal: AbortSignal }): AsyncIterable<unknown>;
 };
 const users = (transport: Transport) => createClient(UserService, transport) as unknown as Users;
 const baseUrl = `${location.origin}${DEMO_RPC_BASE}`;
@@ -64,6 +64,15 @@ const reportForm = () => {
 
 const drain = async (items: AsyncIterable<unknown>) => {
   for await (const _ of items);
+};
+
+const stopAfterFirst = async (client: Users) => {
+  const controller = new AbortController();
+  try {
+    for await (const _ of client.listUsers({ limit: 2 }, { signal: controller.signal })) controller.abort();
+  } catch (error) {
+    if (!controller.signal.aborted) throw error;
+  }
 };
 
 const groups: [string, [string, () => Promise<unknown>][]][] = [
@@ -99,6 +108,7 @@ const groups: [string, [string, () => Promise<unknown>][]][] = [
       ['Unary, GET', () => connectGet.getUser({ id: 7 })],
       ['Server stream', () => drain(connectJson.listUsers({ limit: 2 }))],
       ['Stream that ends in an error', () => drain(connectBinary.listUsers({ limit: 3 }))],
+      ['Server stream, stopped early', () => stopAfterFirst(connectBinary)],
       ['NOT_FOUND with details', () => connectJson.getUser({ id: 0 })],
     ],
   ],
@@ -108,6 +118,7 @@ const groups: [string, [string, () => Promise<unknown>][]][] = [
       ['Unary, binary', () => grpcWebBinary.getUser({ id: 7 })],
       ['Unary, JSON', () => grpcWebJson.getUser({ id: 7 })],
       ['Server stream', () => drain(grpcWebBinary.listUsers({ limit: 2 }))],
+      ['Server stream, stopped early', () => stopAfterFirst(grpcWebBinary)],
       ['NOT_FOUND', () => grpcWebBinary.getUser({ id: 0 })],
     ],
   ],

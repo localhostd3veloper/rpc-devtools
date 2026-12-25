@@ -1,6 +1,7 @@
-import { fromBinary, type DescMessage, type Registry } from '@bufbuild/protobuf';
+import { fromBinary, type DescMessage, type DescMethod, type Registry } from '@bufbuild/protobuf';
 import type { Call, RawRequest } from './call.ts';
 import { base64, envelopesOf, messageReader, one, readAny, rpcPath, text } from './envelope.ts';
+import { streamFields, type StreamMessage } from './rpc-stream.ts';
 import { methodOf } from './schema.ts';
 
 export const GRPC_STATUS = [
@@ -40,6 +41,14 @@ const detailsOf = (registry: Registry | undefined, encoded: string | undefined) 
   }
 };
 
+function liveFields(req: RawRequest, method: DescMethod | undefined, messages: StreamMessage[], hasEnded: boolean): Partial<Call> {
+  if (!req.streaming) return {};
+  const isUnanswered = !hasEnded && messages.length === 0;
+  const isServerStream = method ? method.methodKind === 'server_streaming' : messages.length > 1 || (!hasEnded && messages.length === 1);
+  if (isServerStream) return streamFields(req, messages, hasEnded);
+  return isUnanswered ? { pending: true } : {};
+}
+
 export function decodeGrpcWeb(req: RawRequest, registry?: Registry): Call[] | null {
   const type = req.responseHeaders?.['content-type'] ?? req.requestHeaders?.['content-type'] ?? '';
   if (!type.startsWith('application/grpc-web')) return null;
@@ -49,14 +58,17 @@ export function decodeGrpcWeb(req: RawRequest, registry?: Registry): Call[] | nu
   const json = type.includes('+json');
 
   const request = envelopesOf(req.requestBody, { isBase64: isText, json });
-  const response = envelopesOf(req.responseBody, { isBase64: isText || req.responseEncoding === 'base64', json });
+  const response = envelopesOf(req.responseBody, { isBase64: isText || req.responseEncoding === 'base64', json, partial: req.streaming !== undefined });
   const method = methodOf(registry, procedure);
   const reader = messageReader(json, registry);
   const messages = (envelopes: typeof response, desc?: DescMessage) =>
-    envelopes && one(envelopes.filter((e) => !(e.flag & 0x80)).map((e) => reader.read(e.payload, desc)));
-  const input = messages(request, method?.input);
-  const output = messages(response, method?.output);
+    envelopes?.filter((e) => !(e.flag & 0x80)).map((e) => ({ value: reader.read(e.payload, desc), end: e.end }));
+  const inputs = messages(request, method?.input);
+  const outputs = messages(response, method?.output);
+  const input = inputs && one(inputs.map(({ value }) => value));
+  const output = outputs && one(outputs.map(({ value }) => value));
 
+  const hasEnded = req.responseHeaders?.['grpc-status'] !== undefined || (response ?? []).some((e) => e.flag & 0x80);
   const trailers = { ...req.responseHeaders, ...Object.assign({}, ...(response ?? []).filter((e) => e.flag & 0x80).map((e) => trailersOf(e.payload))) };
   const status = trailers['grpc-status'] === undefined ? 0 : Number(trailers['grpc-status']);
 
@@ -68,6 +80,7 @@ export function decodeGrpcWeb(req: RawRequest, registry?: Registry): Call[] | nu
       input,
       output,
       error: status === 0 ? undefined : errorOf(status, trailers, registry),
+      ...liveFields(req, method, outputs ?? [], hasEnded),
     },
   ];
 }

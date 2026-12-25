@@ -20,6 +20,6 @@ The browser asks for optional host access in two cases, and only for the one sit
 
 `*://*/*` in the manifest is the range those requests are allowed to come from; the extension never asks for all sites at once. Until you allow a site, nothing runs in its pages. There is no telemetry.
 
-Captured requests never leave your browser. On a site with live capture on, the script reads the responses of tRPC streaming requests, and the events and messages of event streams and WebSockets it recognises as tRPC, and passes them to the panel open on that tab, and to nothing else. Messages of other sockets are never passed on. Schemas you add and panel settings are kept in the panel's local storage on your machine.
+Captured requests never leave your browser. On a site with live capture on, the script reads the responses of tRPC streaming requests, the requests and responses of Connect streams and gRPC-web calls, and the events and messages of event streams and WebSockets it recognises as tRPC, and passes them to the panel open on that tab, and to nothing else. Messages of other sockets are never passed on. Schemas you add and panel settings are kept in the panel's local storage on your machine.
 
 A registry fetch sends the module name, and your token if you give one, to buf.build. The token is used for that request only and isn't saved. Nothing else is sent to any server.

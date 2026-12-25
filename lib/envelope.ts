@@ -1,8 +1,9 @@
 import type { DescMessage, Registry } from '@bufbuild/protobuf';
+import { fromLatin1 } from './bytes.ts';
 import { inferMessage } from './protobuf.ts';
 import { typedMessage } from './schema.ts';
 
-export type Envelope = { flag: number; payload: Uint8Array };
+export type Envelope = { flag: number; payload: Uint8Array; end: number };
 
 const MAX_HEX_BYTES = 2048;
 const REPLACEMENT = '�';
@@ -20,12 +21,6 @@ export function base64(s: string): Uint8Array | null {
   }
 }
 
-export function fromLatin1(bytes: Uint8Array) {
-  let binary = '';
-  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  return binary;
-}
-
 export const toBase64 = (bytes: Uint8Array) => btoa(fromLatin1(bytes));
 
 export function hex(bytes: Uint8Array) {
@@ -41,15 +36,15 @@ export function parseJson(s: string): unknown {
   }
 }
 
-export function parseEnvelopes(bytes: Uint8Array | null): Envelope[] | null {
+export function parseEnvelopes(bytes: Uint8Array | null, partial = false): Envelope[] | null {
   if (!bytes) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const envelopes: Envelope[] = [];
   for (let at = 0; at < bytes.length; ) {
-    if (at + 5 > bytes.length) return null;
+    if (at + 5 > bytes.length) return partial ? envelopes : null;
     const end = at + 5 + view.getUint32(at + 1);
-    if (end > bytes.length) return null;
-    envelopes.push({ flag: bytes[at]!, payload: bytes.subarray(at + 5, end) });
+    if (end > bytes.length) return partial ? envelopes : null;
+    envelopes.push({ flag: bytes[at]!, payload: bytes.subarray(at + 5, end), end });
     at = end;
   }
   return envelopes;
@@ -81,16 +76,16 @@ function parseJsonEnvelopes(s: string): Envelope[] | null {
     const start = at + 5;
     const end = flag & 0x80 ? s.length : jsonEnd(s, start);
     if (start > s.length || end < 0) return null;
-    envelopes.push({ flag, payload: utf8(s.slice(start, end)) });
+    envelopes.push({ flag, payload: utf8(s.slice(start, end)), end });
     at = end;
   }
   return envelopes;
 }
 
-export function envelopesOf(body: string | undefined, { isBase64, json }: { isBase64: boolean; json: boolean }) {
+export function envelopesOf(body: string | undefined, { isBase64, json, partial = false }: { isBase64: boolean; json: boolean; partial?: boolean }) {
   if (!body) return [];
-  if (isBase64) return parseEnvelopes(base64(body));
-  return parseEnvelopes(latin1(body)) ?? parseEnvelopes(utf8(body)) ?? (json ? parseJsonEnvelopes(body) : null);
+  if (isBase64) return parseEnvelopes(base64(body), partial);
+  return parseEnvelopes(latin1(body), partial) ?? parseEnvelopes(utf8(body)) ?? (json ? parseJsonEnvelopes(body) : null);
 }
 
 export function messageReader(json: boolean, registry?: Registry) {

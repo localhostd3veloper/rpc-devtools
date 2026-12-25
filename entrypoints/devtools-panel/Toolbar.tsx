@@ -23,7 +23,7 @@ type Props = {
 const liveTitle = ({ pattern, on, host }: Live) => {
   if (!pattern) return 'Live capture works on http and https pages';
   if (on) return `Live capture is on for ${host}. Click to turn it off.`;
-  return `Show streamed tRPC results and subscription events on ${host} as they arrive. Asks for access to this site.`;
+  return `Show streamed tRPC results, subscription events, and Connect and gRPC-web streams on ${host} as they arrive. Asks for access to this site.`;
 };
 
 export function Toolbar({ hasRows, onClear, onOpenHar, onSaveHar, filters, onFilters, settings, live, schemaCount, onSchemas }: Props) {

@@ -1,6 +1,7 @@
 import type { Frame, RawRequest } from './call.ts';
 import { fromSocketMessages, toSocketMessages, type SocketMessage } from './frames.ts';
 import { isStreamRequest } from './live.ts';
+import { readableBody } from './rpc-stream.ts';
 import { MASK, isSecretKey, redact, redactText, redactUrl } from './redact.ts';
 
 type Header = { name: string; value: string };
@@ -71,10 +72,11 @@ function maskUrl(raw: string) {
 }
 
 export function writeHar(captured: Captured[], reveal: boolean, version: string): string {
-  const text = (body: string | undefined) => (reveal || body === undefined ? body : redactText(body));
+  const mask = (body: string) => (reveal ? body : redactText(body));
   const entries = captured.map(({ req, time, timings, started }) => {
+    const text = (body: string | undefined) => (body === undefined ? body : mask(readableBody(req, body)));
     const startedAt = started ?? new Date(0).toISOString();
-    const frames = req.frames?.map((frame) => ({ ...frame, text: text(frame.text) ?? '' }));
+    const frames = req.frames?.map((frame) => ({ ...frame, text: mask(frame.text) }));
     const responseBody = req.responseDropped ? undefined : req.responseEncoding ? req.responseBody : text(req.responseBody);
     return {
       startedDateTime: startedAt,

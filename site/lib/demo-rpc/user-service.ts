@@ -4,6 +4,9 @@ import { GetUserRequestSchema, UserService } from './demo_pb.ts';
 const MISSING_USER_ID = 0;
 const PAGE_LIMIT = 2;
 const MAX_STREAMED_USERS = PAGE_LIMIT + 1;
+const STREAMED_USER_GAP_MS = 400;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const userFor = (id: number) => ({
   id,
@@ -27,7 +30,10 @@ export function registerUserService(router: ConnectRouter) {
       return userFor(id);
     },
     async *listUsers({ limit }) {
-      for (let id = 1; id <= Math.min(limit, MAX_STREAMED_USERS); id++) yield userFor(id);
+      for (let id = 1; id <= Math.min(limit, MAX_STREAMED_USERS); id++) {
+        if (id > 1) await wait(STREAMED_USER_GAP_MS);
+        yield userFor(id);
+      }
       if (limit > PAGE_LIMIT) throw new ConnectError(`page limit is ${PAGE_LIMIT}`, Code.ResourceExhausted);
     },
   });
