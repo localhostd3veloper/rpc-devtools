@@ -1,4 +1,5 @@
-import type { Call, RawRequest, StreamEvent, StreamState, TimelineMark } from './call.ts';
+import type { Call, RawRequest, StreamEvent, StreamState } from './call.ts';
+import { arrivedAt, streamState } from './rpc-stream.ts';
 import { parseSse, type SseEvent } from './sse.ts';
 import { isWrapped, parse, unwrap, type ErrorShape } from './trpc.ts';
 
@@ -6,8 +7,6 @@ const EVENT_STREAM = 'text/event-stream';
 
 export const isEventStream = (req: Pick<RawRequest, 'requestHeaders' | 'responseHeaders'>) =>
   Boolean(req.responseHeaders?.['content-type']?.startsWith(EVENT_STREAM) || req.requestHeaders?.accept?.includes(EVENT_STREAM));
-
-const arrivedAt = (timeline: TimelineMark[] | undefined, end: number) => timeline?.find((mark) => mark.offset >= end)?.at;
 
 const procedureOf = (url: URL) => decodeURIComponent(url.pathname.split('/').pop() ?? '');
 
@@ -19,8 +18,7 @@ export function toTrpcError(value: unknown): Call['error'] {
 
 function stateOf(events: SseEvent[], streaming: RawRequest['streaming']): StreamState {
   const ended = events.some(({ event }) => event === 'return' || event === 'serialized-error');
-  if (ended) return 'ended';
-  return streaming === 'open' ? 'open' : 'closed';
+  return streamState(ended, streaming);
 }
 
 export function decodeTrpcSse(req: RawRequest): Call[] | null {

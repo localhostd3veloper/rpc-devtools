@@ -17,7 +17,7 @@ const permissions: Permission[] = [
     name: 'scripting',
     isManifestKey: true,
     when: 'With Live',
-    why: 'Registers the Live script that reads tRPC streams as they arrive. No warning at install.',
+    why: 'Registers the Live script that reads streams as they arrive. No warning at install.',
   },
   {
     name: 'The site you inspect',
@@ -34,8 +34,8 @@ const permissions: Permission[] = [
 ];
 
 const limits = [
-  'Connect and gRPC-web server streams show up when they finish. Live covers streamed tRPC batches.',
-  'tRPC subscriptions over SSE or WebSockets are not shown.',
+  'Streams show up when they finish unless Live is on. Live reads fetch, EventSource and WebSocket, so streams from Google\'s grpc-web client always wait.',
+  'tRPC subscription events and WebSocket calls need Live.',
   'gRPC reflection cannot run over gRPC-web, so schemas come from files you add.',
 ];
 

@@ -1,6 +1,12 @@
+import type { Call } from '@/lib/call';
 import { redact, redactText, redactUrl } from '@/lib/redact';
 import { STREAM_SUMMARY, transportLabel } from './Events';
 import { PROTOCOL, shortUrl, type Row } from './rows';
+
+function unitOf(call: Call) {
+  if (!call.stream) return PROTOCOL[call.protocol].unit;
+  return call.protocol === 'trpc' ? 'subscription' : 'server stream';
+}
 
 export function asJson(row: Row, reveal: boolean) {
   const { call, req } = row;
@@ -27,7 +33,7 @@ export function forAi(row: Row, reveal: boolean) {
   const via = call.transport ? `over ${transportLabel(call)}` : `HTTP ${req.method} ${row.httpStatus}`;
   const events = call.events ? ['', `Events (${call.events.length}):`, json(call.events)] : [];
   return [
-    `${PROTOCOL[call.protocol].label} ${call.stream ? 'subscription' : PROTOCOL[call.protocol].unit} \`${call.procedure}\` ${outcome} (${via}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
+    `${PROTOCOL[call.protocol].label} ${unitOf(call)} \`${call.procedure}\` ${outcome} (${via}, ${Math.round(row.time)} ms${row.batch ? `, call ${row.batch.index + 1} of ${row.batch.size} in a batch` : ''}).`,
     `Endpoint: ${shortUrl(row)}`,
     '',
     'Input:',

@@ -1,6 +1,6 @@
 ---
 title: Live capture
-description: Turn on Live for a site to see streamed tRPC batches and tRPC subscriptions over SSE or WebSockets as each result arrives, including the outputs Chrome drops when httpBatchStreamLink cancels its request.
+description: Turn on Live for a site to see streamed tRPC batches, tRPC subscriptions, and Connect and gRPC-web server streams as each result arrives, including the outputs Chrome drops when httpBatchStreamLink cancels its request.
 ---
 
 DevTools hands a request to extensions only once it finishes, and Chrome drops the body of a request that is cancelled. Streamed tRPC batches hit both: results appear only at the end, and `httpBatchStreamLink` cancels its request after the last result, so the outputs are lost. Subscriptions are worse off: Chrome never passes the events of an EventSource or the messages of a WebSocket to extensions at all.
@@ -29,6 +29,16 @@ Queries and mutations sent over a WebSocket get a row each too, with their input
 
 Without Live, an SSE subscription still appears once its connection closes, with its procedure and input but no events. WebSocket calls don't appear at all. A HAR file exported from the Network panel includes WebSocket messages, so opening one shows those calls in full.
 
+## Connect and gRPC-web streams
+
+With Live on, a server stream shows up as one row as soon as the server answers. Its details list every message with the time it arrived. The status uses the same words as a subscription: **Stopped** means the page aborted the request, and a stream the server fails shows its error code, such as **RESOURCE_EXHAUSTED**.
+
+This works for requests sent with `fetch`, which is what connect-web uses. Google's `grpc-web` client sends its calls through XMLHttpRequest, which Live doesn't read, so its streams still appear when they finish.
+
+A gRPC-web request looks the same whether the method streams or not. If you have [added the schema](/docs/adding-schemas), the panel knows which it is. Without one, it treats a finished call with a single message as a unary call.
+
+## Turning it off
+
 Choose **Live** again to turn it off. The panel gives up its access to the site. Reload the page to take the hook out of it.
 
 ## What it captures
@@ -36,15 +46,17 @@ Choose **Live** again to turn it off. The panel gives up its access to the site.
 | Request | Captured live |
 | ------- | ------------- |
 | tRPC `httpBatchStreamLink`, v11 and v10 | Yes |
-| Other tRPC links, gRPC-web and Connect | No, they show up when they finish, as before |
+| Connect server streams sent with `fetch` | Yes |
+| gRPC-web calls sent with `fetch`, binary and JSON | Yes |
+| Other tRPC links, Connect unary calls, gRPC-web text mode and XMLHttpRequest | No, they show up when they finish |
 | tRPC v11 subscriptions over SSE (`httpSubscriptionLink`) | Yes |
 | tRPC v10 and v11 queries, mutations and subscriptions over WebSockets (`wsLink`) | Yes |
 | Other EventSource streams and WebSockets | No, never passed on |
 
 ## How it works
 
-For each site you allow, the extension registers a small script that runs in the page before the page's own code. It wraps `fetch`. A tRPC streaming request, marked by its `trpc-accept: application/jsonl` or `Accept: application/jsonl` header (`trpc-batch-mode: stream` in v10), gets a copy of its response read alongside the app's, and each chunk goes to the panel. It also wraps `EventSource` and `WebSocket`. An event stream is passed on only once the server sends tRPC's `connected` event, and a WebSocket only once a message has the shape of a tRPC request or reply. Until a socket is recognised, its messages stay in the page and are dropped. Every other request, stream and socket passes through untouched. The app still gets its responses and messages, unchanged.
+For each site you allow, the extension registers a small script that runs in the page before the page's own code. It wraps `fetch`. A tRPC streaming request, marked by its `trpc-accept: application/jsonl` or `Accept: application/jsonl` header (`trpc-batch-mode: stream` in v10), gets a copy of its response read alongside the app's, and each chunk goes to the panel. So does a request whose `Content-Type` is `application/connect+…` or `application/grpc-web…`, along with its request body. It also wraps `EventSource` and `WebSocket`. An event stream is passed on only once the server sends tRPC's `connected` event, and a WebSocket only once a message has the shape of a tRPC request or reply. Until a socket is recognised, its messages stay in the page and are dropped. Every other request, stream and socket passes through untouched. The app still gets its responses and messages, unchanged.
 
-When DevTools later reports the same request, the panel keeps the live rows and adds the request's timing. If Chrome kept the full body, the panel uses that.
+When DevTools later reports the same request, the panel keeps the live rows and adds the request's timing. If Chrome kept the full body of a tRPC batch, the panel uses that.
 
 The script runs on the sites you allowed even while DevTools is closed. Nothing is sent anywhere then: chunks only reach a panel that is open on that tab. To stop it completely, turn Live off or remove the site under the extension's **Site access** in `chrome://extensions`.

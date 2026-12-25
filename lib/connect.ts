@@ -1,6 +1,7 @@
 import type { DescMessage, Registry } from '@bufbuild/protobuf';
 import type { Call, RawRequest } from './call.ts';
 import { base64, envelopesOf, latin1, messageReader, one, parseJson, readAny, rpcPath, text, utf8 } from './envelope.ts';
+import { streamFields } from './rpc-stream.ts';
 import { methodOf } from './schema.ts';
 
 type ErrorBody = { code?: string; message?: string; details?: { type?: string; value?: string; debug?: unknown }[] };
@@ -42,11 +43,12 @@ export function decodeConnect(req: RawRequest, registry?: Registry): Call[] | nu
   if (streaming) {
     const json = requestType.includes('json');
     const request = envelopesOf(req.requestBody, { isBase64: false, json });
-    const response = envelopesOf(req.responseBody, { isBase64: responseBase64, json });
+    const response = envelopesOf(req.responseBody, { isBase64: responseBase64, json, partial: req.streaming !== undefined });
     const end = response?.find((e) => e.flag & 0x02);
     const reader = messageReader(json, registry);
     const input = request && one(request.map((e) => reader.read(e.payload, method?.input)));
-    const output = response && one(response.filter((e) => !(e.flag & 0x02)).map((e) => reader.read(e.payload, method?.output)));
+    const messages = response?.filter((e) => !(e.flag & 0x02)).map((e) => ({ value: reader.read(e.payload, method?.output), end: e.end }));
+    const output = messages && one(messages.map(({ value }) => value));
     return [
       {
         protocol: 'connect',
@@ -55,6 +57,7 @@ export function decodeConnect(req: RawRequest, registry?: Registry): Call[] | nu
         input,
         output,
         error: end && errorOf((parseJson(text(end.payload)) as { error?: unknown } | undefined)?.error, registry),
+        ...(req.streaming && streamFields(req, messages ?? [], end !== undefined)),
       },
     ];
   }

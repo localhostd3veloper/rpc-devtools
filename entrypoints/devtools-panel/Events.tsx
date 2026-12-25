@@ -17,9 +17,9 @@ export const STREAM_SUMMARY: Record<StreamState, string> = {
 
 const STREAM_NOTE: Record<StreamState, string> = {
   open: 'Still open. New events appear here as the server sends them.',
-  ended: 'The server ended the subscription.',
-  stopped: 'The page unsubscribed.',
-  closed: 'The connection closed before the server ended the subscription.',
+  ended: 'The server ended the stream.',
+  stopped: 'The page stopped the stream.',
+  closed: 'The connection closed before the server ended the stream.',
 };
 
 const TRANSPORT_LABEL: Record<NonNullable<Call['transport']>, string> = {

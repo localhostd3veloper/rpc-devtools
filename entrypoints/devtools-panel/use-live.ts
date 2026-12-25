@@ -38,7 +38,7 @@ export function useLive(pageUrl: string, say: (message: string) => void) {
     });
     if (!reply?.enabled) throw new Error(reply?.error ?? 'The extension did not answer.');
     setLiveFor(target);
-    say(`Live capture is on for ${host}. Streamed tRPC batches and subscriptions now fill in as each result arrives.`);
+    say(`Live capture is on for ${host}. Streamed tRPC batches, subscriptions, and Connect and gRPC-web streams now fill in as each result arrives.`);
   };
 
   const toggle = async () => {

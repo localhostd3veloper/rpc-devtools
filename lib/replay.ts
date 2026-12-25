@@ -1,7 +1,8 @@
 import { fromJson, toBinary, type JsonValue, type Registry } from '@bufbuild/protobuf';
 import superjson from 'superjson';
 import type { Call, RawRequest } from './call.ts';
-import { envelopesOf, fromLatin1, latin1, text, toBase64, utf8 } from './envelope.ts';
+import { fromLatin1 } from './bytes.ts';
+import { envelopesOf, latin1, text, toBase64, utf8 } from './envelope.ts';
 import { methodOf } from './schema.ts';
 
 const UNSENDABLE = /^(:|host$|content-length$|cookie$|origin$|referer$|user-agent$|accept-encoding$|connection$|sec-|priority$)/;
