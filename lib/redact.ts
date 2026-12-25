@@ -5,11 +5,16 @@ const SECRET_KEY =
 
 const SECRET_TEXT = /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*|\b(Bearer|Basic)\s+[\w.~+/=-]{8,}/g;
 
+const JSON_MEMBER = /"((?:[^"\\]|\\.)*)"(\s*:\s*)("(?:[^"\\]|\\.)+"|-?\d[\d.eE+-]*)/g;
+
 const SECRET_PARAM = /([?&])([^=&#]+)=([^&#]*)/g;
 
 export const isSecretKey = (key: string) => SECRET_KEY.test(key.toLowerCase().replace(/[-_\s]/g, ''));
 
 const maskText = (text: string) => text.replace(SECRET_TEXT, MASK);
+
+const maskMembers = (text: string) =>
+  text.replace(JSON_MEMBER, (match, key: string, colon: string) => (isSecretKey(key) ? `"${key}"${colon}"${MASK}"` : match));
 
 export function redact(value: unknown): unknown {
   if (typeof value === 'string') return maskText(value);
@@ -24,7 +29,7 @@ export function redactText(text: string): string {
   try {
     return JSON.stringify(redact(JSON.parse(text)), null, 2);
   } catch {
-    return maskText(text);
+    return maskMembers(maskText(text));
   }
 }
 

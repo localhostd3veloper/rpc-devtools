@@ -52,6 +52,7 @@ test('masks tokens inside values whatever the key', () => {
 
 test('masks raw bodies and URLs for copying', () => {
   assert.equal(redactText('{"password":"hunter2","n":1}'), '{\n  "password": "' + MASK + '",\n  "n": 1\n}');
+  assert.equal(redactText('\0\0\0\0\x1c{"password":"hun\\"ter2","n":1}\0{"pin": 1234}'), `\0\0\0\0\x1c{"password":"${MASK}","n":1}\0{"pin": "${MASK}"}`);
   assert.equal(redactText(`token=${JWT}`), `token=${MASK}`);
   assert.equal(
     redactUrl('https://x.dev/cb?code=1&access_token=abc&state=s#top'),
