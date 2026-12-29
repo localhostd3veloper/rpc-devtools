@@ -7,14 +7,14 @@ import { LiveTimeline } from './live-timeline';
 import { Tour } from './tour';
 import { TryItSection } from './try-it-section';
 import { cn } from '@/lib/cn';
-import { appName, chromeStoreUrl, repoUrl, siteUrl } from '@/lib/shared';
-import { ButtonLink } from './button-link';
+import { appName, chromeStoreUrl, firefoxStoreUrl, repoUrl, siteUrl } from '@/lib/shared';
 import { MoreLink } from './more-link';
 import { MotionProvider } from './motion-provider';
 import { RevealSection } from './reveal-section';
 import { RpcPrimerSection } from './rpc-primer-section';
 import { SectionTitle } from './section-title';
 import { SiteFooter } from './site-footer';
+import { StoreInstall } from './store-install';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -26,10 +26,10 @@ const jsonLd = {
   name: appName,
   url: siteUrl,
   applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'Chrome',
+  operatingSystem: 'Chrome, Edge, Firefox',
   description: 'A DevTools panel that decodes tRPC, gRPC-web and Connect calls.',
-  installUrl: chromeStoreUrl,
-  downloadUrl: chromeStoreUrl,
+  installUrl: [chromeStoreUrl, firefoxStoreUrl],
+  downloadUrl: [chromeStoreUrl, firefoxStoreUrl],
   codeRepository: repoUrl,
   license: `${repoUrl}/blob/main/LICENSE`,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -43,18 +43,13 @@ export default function HomePage() {
       <div className="text-base leading-[1.6] text-bone antialiased [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:text-bone">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <div className="mx-auto mt-10 w-full max-w-page px-6 md:mt-16">
-          <div className="grid grid-cols-1 items-end gap-y-6 min-[900px]:grid-cols-[minmax(0,1fr)_auto] min-[900px]:gap-x-12 min-[900px]:gap-y-7">
-            <h1 className="col-span-full max-w-[20ch] text-display font-bold tracking-display text-balance">Debug tRPC and gRPC. No code changes.</h1>
-            <p className="max-w-[56ch] text-lg text-pretty text-dim">
+          <div>
+            <h1 className="max-w-[20ch] text-display font-bold tracking-display text-balance">Debug tRPC and gRPC. No code changes.</h1>
+            <p className="mt-6 max-w-[56ch] text-lg text-pretty text-dim">
               An RPC tab for DevTools. tRPC batches split into one row per procedure, superjson unwrapped, gRPC-web and Connect protobuf read with or
               without a schema.
             </p>
-            <div className="mt-1 flex flex-wrap gap-3 min-[900px]:mt-0">
-              <ButtonLink tone="primary" href={chromeStoreUrl}>
-                Add to Chrome
-              </ButtonLink>
-              <ButtonLink href="/docs">Read the docs</ButtonLink>
-            </div>
+            <StoreInstall className="mt-8" />
           </div>
           <DevtoolsDemo />
         </div>

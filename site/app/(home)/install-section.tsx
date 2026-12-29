@@ -1,8 +1,7 @@
-import { chromeStoreUrl } from '@/lib/shared';
-import { ButtonLink } from './button-link';
 import { MoreLink } from './more-link';
 import { RevealSection } from './reveal-section';
 import { SectionTitle } from './section-title';
+import { StoreInstall } from './store-install';
 
 type Permission = { name: string; isManifestKey: boolean; when: string; why: string };
 
@@ -44,10 +43,8 @@ export function InstallSection() {
     <RevealSection id="install" className="mb-24 grid grid-cols-1 gap-x-16 gap-y-8 md:mb-35 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-y-18">
       <div>
         <SectionTitle>Add it to DevTools</SectionTitle>
-        <p className="mt-4 max-w-copy text-pretty text-dim">Free and MIT licensed. Runs in Chrome and Edge. Open DevTools on your app and pick the RPC tab.</p>
-        <ButtonLink tone="primary" href={chromeStoreUrl} className="mt-9">
-          Add to Chrome
-        </ButtonLink>
+        <p className="mt-4 max-w-copy text-pretty text-dim">Free and MIT licensed. Runs in Chrome, Edge and Firefox 128 or later. Open DevTools on your app and pick the RPC tab.</p>
+        <StoreInstall className="mt-9" />
       </div>
 
       <div>

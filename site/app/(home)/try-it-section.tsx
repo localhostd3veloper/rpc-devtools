@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { chromeStoreUrl } from '@/lib/shared';
+import { chromeStoreUrl, firefoxStoreUrl } from '@/lib/shared';
 import { DemoCallLauncher } from './demo-call-launcher';
 import { DevtoolsShortcut } from './devtools-shortcut';
 import { MoreLink } from './more-link';
@@ -7,6 +7,7 @@ import { RevealSection } from './reveal-section';
 import { SectionTitle } from './section-title';
 
 const BODY_TEXT = 'max-w-copy text-pretty text-dim';
+const STORE_LINK = 'font-semibold text-bone underline decoration-1 underline-offset-4 hover:decoration-2';
 
 function Step({ number, children }: { number: number; children: React.ReactNode }) {
   return (
@@ -27,10 +28,15 @@ export function TryItSection() {
         </p>
         <ol className="m-0 mt-7 grid list-none gap-4 p-0">
           <Step number={1}>
-            <a href={chromeStoreUrl} className="font-semibold text-bone underline decoration-1 underline-offset-4 hover:decoration-2">
-              Add RPC Devtools
-            </a>{' '}
-            to Chrome or Edge.
+            Add RPC Devtools to{' '}
+            <a href={chromeStoreUrl} className={STORE_LINK}>
+              Chrome or Edge
+            </a>
+            , or to{' '}
+            <a href={firefoxStoreUrl} className={STORE_LINK}>
+              Firefox
+            </a>
+            .
           </Step>
           <Step number={2}>
             Open DevTools with <DevtoolsShortcut /> and pick the <strong className="text-bone">RPC</strong> tab. If it is not in the tab bar, look under{' '}
@@ -48,7 +54,7 @@ export function TryItSection() {
       <div>
         <DemoCallLauncher className="pointer-coarse:hidden" />
         <p className="hidden rounded-card border border-line p-6 text-dim pointer-coarse:block">
-          DevTools extensions need a desktop browser. Open this page in Chrome or Edge on a computer to send the calls.
+          DevTools extensions need a desktop browser. Open this page in Chrome, Edge or Firefox on a computer to send the calls.
         </p>
       </div>
     </RevealSection>
