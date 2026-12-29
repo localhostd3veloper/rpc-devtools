@@ -106,6 +106,7 @@ export default function App() {
                 key={selected.id}
                 row={selected}
                 reveal={settings.reveal}
+                live={live}
                 wantedView={view}
                 onView={setView}
                 onClose={() => setSelectedId(undefined)}

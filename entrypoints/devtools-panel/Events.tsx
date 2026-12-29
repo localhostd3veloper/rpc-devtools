@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { Call, RawRequest, StreamState } from '@/lib/call';
 import { EventItem } from './EventItem';
 import { Value } from './Json';
+import { LiveNotice } from './LiveNotice';
 import { useFollow } from './use-follow';
+import type { Live } from './use-live';
 
 const PAGE_SIZE = 100;
 
@@ -36,21 +38,18 @@ export const transportLabel = (call: Call | undefined) => (call?.transport ? TRA
 
 export const eventNoun = (call: Call) => (call.protocol === 'trpc' ? 'event' : 'message');
 
-function EmptyEvents({ call, req }: { call: Call; req: RawRequest }) {
+function EmptyEvents({ call, req, live }: { call: Call; req: RawRequest; live: Live }) {
   if (call.transport === 'sse' && req.streaming === undefined) {
     return (
-      <p className="notice">
-        Chrome doesn't pass the events of an EventSource to extensions, only the request once it closes. Turn on Live in
-        the toolbar to see each event as it arrives, then subscribe again.
-      </p>
+      <LiveNotice live={live}>Chrome doesn't pass EventSource events to extensions.</LiveNotice>
     );
   }
   return <p className="muted">{call.stream === 'open' ? `No ${eventNoun(call)}s yet.` : `No ${eventNoun(call)}s arrived.`}</p>;
 }
 
-type Props = { call: Call; req: RawRequest; reveal: boolean };
+type Props = { call: Call; req: RawRequest; reveal: boolean; live: Live };
 
-export function Events({ call, req, reveal }: Props) {
+export function Events({ call, req, reveal, live }: Props) {
   const events = call.events ?? [];
   const isOpen = call.stream === 'open';
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
@@ -109,7 +108,7 @@ export function Events({ call, req, reveal }: Props) {
           })}
         </ol>
       ) : (
-        <EmptyEvents call={call} req={req} />
+        <EmptyEvents call={call} req={req} live={live} />
       )}
       <div ref={endRef} />
     </>

@@ -5,11 +5,13 @@ import { DetailHead } from './DetailHead';
 import { DetailPanes } from './DetailPanes';
 import type { Row } from './rows';
 import { Timing } from './Timing';
+import type { Live } from './use-live';
 import { viewFor, type View } from './views';
 
 type Props = {
   row: Row;
   reveal: boolean;
+  live: Live;
   wantedView: View;
   onView: (view: View) => void;
   onClose: () => void;
@@ -20,7 +22,7 @@ type Props = {
   registry: Registry;
 };
 
-export function Detail({ row, reveal, wantedView, onView, onClose, onSchemas, pinned, onPin, onShowPinned, registry }: Props) {
+export function Detail({ row, reveal, live, wantedView, onView, onClose, onSchemas, pinned, onPin, onShowPinned, registry }: Props) {
   const isPinned = pinned?.id === row.id;
   const { call, req } = row;
   const view = viewFor(row, wantedView);
@@ -40,7 +42,7 @@ export function Detail({ row, reveal, wantedView, onView, onClose, onSchemas, pi
             </>
           }
           responseLabel="Output"
-          response={<DecodedOutput call={call} req={req} reveal={reveal} onSchemas={onSchemas} />}
+          response={<DecodedOutput call={call} req={req} reveal={reveal} live={live} onSchemas={onSchemas} />}
         />
       );
     }
@@ -55,7 +57,7 @@ export function Detail({ row, reveal, wantedView, onView, onClose, onSchemas, pi
           </>
         }
         responseLabel="Response"
-        response={<RawResponseBody req={req} reveal={reveal} />}
+        response={<RawResponseBody req={req} reveal={reveal} live={live} />}
       />
     );
   };

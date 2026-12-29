@@ -889,6 +889,17 @@ tbody tr.batch-start td {
   border-radius: 2px;
 }
 
+.notice p {
+  margin: 0;
+}
+
+.notice .tool {
+  margin-top: 8px;
+  color: var(--blue);
+  background: var(--bg);
+  border-color: var(--line);
+}
+
 button.tag {
   font-family: inherit;
   line-height: inherit;
