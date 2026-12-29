@@ -131,11 +131,12 @@ body {
   gap: 6px;
   cursor: default;
 }
-@container (max-width: 560px) {
+@container (max-width: 740px) {
   .toolbar:not(.settings) {
     flex-wrap: wrap;
   }
   .filters {
+    flex-wrap: wrap;
     order: 1;
     flex-basis: 100%;
   }
