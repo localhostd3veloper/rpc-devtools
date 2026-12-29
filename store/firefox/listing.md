@@ -1,6 +1,6 @@
 # Firefox Add-ons listing
 
-The listing is created and updated by `.github/workflows/firefox-add-ons.yml`, which runs only from the Actions tab. It checks out the tag you give it, builds the Firefox zip and sources zip, and submits both to addons.mozilla.org on the listed channel. Firefox is hidden from the site, docs, README and GitHub releases until the listing is live; add it back there once it is. The name, summary, description, category, links, license and reviewer notes come from `amo-metadata.json`, so edit them there, not on AMO.
+The listing is created and updated by `.github/workflows/firefox-add-ons.yml`, which runs only from the Actions tab. It checks out the tag you give it, builds the Firefox zip and sources zip, and submits both to addons.mozilla.org on the listed channel. The listing is live at https://addons.mozilla.org/firefox/addon/rpc-devtools/. The name, summary, description, category, links, license and reviewer notes come from `amo-metadata.json`, so edit them there, not on AMO.
 
 ## One-time setup
 

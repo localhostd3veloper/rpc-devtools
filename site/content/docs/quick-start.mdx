@@ -1,6 +1,6 @@
 ---
 title: Quick start
-description: Install RPC Devtools in Chrome or Edge, open the RPC tab in DevTools and see your first decoded tRPC, gRPC-web or Connect call.
+description: Install RPC Devtools in Chrome, Edge or Firefox, open the RPC tab in DevTools and see your first decoded tRPC, gRPC-web or Connect call.
 ---
 
 ## Chrome or Edge
@@ -8,6 +8,10 @@ description: Install RPC Devtools in Chrome or Edge, open the RPC tab in DevTool
 Install RPC Devtools from the [Chrome Web Store](https://chromewebstore.google.com/detail/rpc-devtools/pehgkbgablllgkhhhpccnldejefifpgg). In Edge, allow extensions from other stores when it asks.
 
 To run a build without the store, unzip `rpc-devtools-<version>-chrome.zip` from the [latest release](https://github.com/localhostd3veloper/rpc-devtools/releases/latest), open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the unzipped folder.
+
+## Firefox
+
+Install RPC Devtools from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rpc-devtools/). It needs Firefox 128 or later.
 
 ## Seeing your first call
 
@@ -22,6 +26,7 @@ Open DevTools on your app and pick the **RPC** tab. Calls show up as they finish
 ```bash
 pnpm install
 pnpm zip
+pnpm zip:firefox
 ```
 
-The Chrome package lands in `.output/`.
+The Chrome and Firefox packages land in `.output/`.

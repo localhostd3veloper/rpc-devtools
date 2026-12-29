@@ -55,11 +55,12 @@ The screenshots show the panel rendering traffic recorded in Chrome from `pnpm d
 - **Subscriptions need Live.** Chrome doesn't pass EventSource events or WebSocket messages to extensions. Without Live, an SSE subscription shows its input but no events, and WebSocket calls don't appear unless you open a HAR export, which includes socket messages.
 - **Schemas come from files.** gRPC server reflection can't run over gRPC-web, so the panel can't fetch a schema by itself. Proto2 groups and editions-only features are read on a best-effort basis.
 - **Lost bodies.** If the page navigates while a request is in flight, Chrome may not keep its body. The panel says so instead of showing an empty view. Turning on Preserve log in the Network tab helps.
-- **Browsers.** Tested in Chrome. The same package runs in Edge, but it hasn't been tested there by hand yet.
+- **Browsers.** Tested in Chrome. The same package runs in Edge, and Firefox has its own build, but neither has been tested by hand yet.
 
 ## Install
 
 - **Chrome or Edge:** install from the [Chrome Web Store](https://chromewebstore.google.com/detail/rpc-devtools/pehgkbgablllgkhhhpccnldejefifpgg). Edge asks you to allow extensions from other stores first.
+- **Firefox 128 or later:** install from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rpc-devtools/).
 
 ## Privacy
 
@@ -76,9 +77,10 @@ pnpm record:trpc       # re-record tRPC fixtures from a local tRPC server
 pnpm record:proto      # re-record gRPC-web and Connect fixtures from a local Connect server
 pnpm record:subscriptions # re-record tRPC SSE and WebSocket fixtures from a local tRPC server
 pnpm zip               # Chrome and Edge package
+pnpm zip:firefox       # Firefox package and the sources zip Firefox Add-ons asks for
 ```
 
-All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached. Publishing that draft uploads its Chrome zip to the Chrome Web Store and submits it for review (`scripts/publish-chrome.ts`). The store rejects a version it has already seen, so bump `package.json` before tagging.
+All decoders are pure functions in `lib/`, tested against fixtures recorded from real servers. Pushing a `vX.Y.Z` tag that matches `package.json` creates a draft GitHub release with the packages attached. Publishing that draft uploads its Chrome zip to the Chrome Web Store and submits it for review (`scripts/publish-chrome.ts`). Firefox Add-ons is a separate step: run the Firefox Add-ons workflow with the tag (`store/firefox/listing.md`). Both stores reject a version they have already seen, so bump `package.json` before tagging.
 
 ## License
 
