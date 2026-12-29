@@ -33,15 +33,16 @@ const stateClass = (row: Row) => {
   return statusOf(row) === 'OK' || isQuietOk(row) ? 'state ok' : 'state';
 };
 
-type Props = { row: Row; columns: readonly Column[]; bar?: Bar; selected: boolean; pinned: boolean; big: boolean; reveal: boolean; onSelect: () => void; onHover: () => void };
+type Props = { row: Row; columns: readonly Column[]; bar?: Bar; selected: boolean; pinned: boolean; hasMenu: boolean; big: boolean; reveal: boolean; onSelect: () => void; onHover: () => void };
 
-export function CallRow({ row: r, columns, bar, selected, pinned, big, reveal, onSelect, onHover }: Props) {
+export function CallRow({ row: r, columns, bar, selected, pinned, hasMenu, big, reveal, onSelect, onHover }: Props) {
   const url = new URL(r.req.url);
   return (
     <tr
       data-id={r.id}
       aria-selected={selected}
       data-pinned={pinned || undefined}
+      data-menu={hasMenu || undefined}
       className={[failed(r) && 'failed', r.batch?.index === 0 && 'batch-start'].filter(Boolean).join(' ') || undefined}
       onClick={onSelect}
       onMouseEnter={onHover}

@@ -4,6 +4,7 @@ import { Detail } from './Detail';
 import { NO_FILTERS, visibleRows, type Filters } from './filters';
 import { downloadHar, openHarFile } from './har-files';
 import { ListPane } from './ListPane';
+import { RowMenu, type MenuPoint } from './RowMenu';
 import { redecode } from './rows';
 import { Schemas } from './Schemas';
 import { Toolbar } from './Toolbar';
@@ -22,6 +23,8 @@ export default function App() {
   const schemas = useSchemas();
   const [selectedId, setSelectedId] = useState<number>();
   const [pinnedId, setPinnedId] = useState<number>();
+  const [editVersion, setEditVersion] = useState(0);
+  const [menuPoint, setMenuPoint] = useState<MenuPoint>();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [view, setView] = useState<View>('decoded');
   const [schemasOpen, setSchemasOpen] = useState(false);
@@ -36,6 +39,20 @@ export default function App() {
   const listed = useMemo(() => rows.filter((r) => settings.showAll || r.call), [rows, settings.showAll]);
   const selected = visible.find((r) => r.id === selectedId);
   const pinned = rows.find((r) => r.id === pinnedId);
+  const menuRow = visible.find((r) => r.id === menuPoint?.rowId);
+
+  const select = (id: number) => {
+    if (id === selectedId) return;
+    setSelectedId(id);
+    setEditVersion(0);
+  };
+
+  const edit = (id: number) => {
+    setSelectedId(id);
+    setEditVersion(editVersion + 1);
+  };
+
+  const togglePin = (id: number) => setPinnedId(pinnedId === id ? undefined : id);
 
   const clear = () => {
     capture.clear();
@@ -78,12 +95,14 @@ export default function App() {
           hasRows={rows.length > 0}
           selectedId={selectedId}
           pinnedId={pinnedId}
+          menuId={menuRow?.id}
           big={settings.bigRows}
           waterfall={settings.waterfall}
           reveal={settings.reveal}
           message={message}
           onlyFailed={filters.status === 'failed'}
-          onSelect={setSelectedId}
+          onSelect={select}
+          onOpenMenu={setMenuPoint}
           onDismiss={() => setMessage('')}
           onDropFile={(file) => void openHar(file)}
           onOnlyFailed={(only) => setFilters({ ...filters, status: only ? 'failed' : '' })}
@@ -112,14 +131,28 @@ export default function App() {
                 onClose={() => setSelectedId(undefined)}
                 onSchemas={() => setSchemasOpen(true)}
                 pinned={pinned}
-                onPin={() => setPinnedId(pinnedId === selected.id ? undefined : selected.id)}
-                onShowPinned={() => pinned && setSelectedId(pinned.id)}
+                onPin={() => togglePin(selected.id)}
+                onShowPinned={() => pinned && select(pinned.id)}
                 registry={schemas.built.registry}
+                editVersion={editVersion}
               />
             </section>
           </>
         )}
       </main>
+      {menuRow && menuPoint && (
+        <RowMenu
+          row={menuRow}
+          point={menuPoint}
+          reveal={settings.reveal}
+          registry={schemas.built.registry}
+          isPinned={menuRow.id === pinnedId}
+          onEdit={() => edit(menuRow.id)}
+          onPin={() => togglePin(menuRow.id)}
+          onMessage={setMessage}
+          onClose={() => setMenuPoint(undefined)}
+        />
+      )}
       <Schemas
         open={schemasOpen}
         sources={schemas.sources}

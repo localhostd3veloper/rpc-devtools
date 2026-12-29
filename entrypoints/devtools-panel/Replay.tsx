@@ -5,14 +5,14 @@ import { ActionMenu } from './ActionMenu';
 import { batchIndexOf, canEdit, editedOrError, sendFromPage } from './resend';
 import type { Row } from './rows';
 
-type Props = { row: Row; registry?: Registry };
+type Props = { row: Row; startsEditing: boolean; registry?: Registry };
 
 const inputText = (call: Call | undefined) => JSON.stringify(call?.input ?? null, null, 2);
 
-export function Replay({ row, registry }: Props) {
+export function Replay({ row, startsEditing, registry }: Props) {
   const { req, call } = row;
   const isEditable = canEdit(row, registry);
-  const [draft, setDraft] = useState<string>();
+  const [draft, setDraft] = useState(() => (startsEditing && isEditable ? inputText(call) : undefined));
   const [note, setNote] = useState('');
 
   const send = (target: RawRequest) => sendFromPage(target, setNote);

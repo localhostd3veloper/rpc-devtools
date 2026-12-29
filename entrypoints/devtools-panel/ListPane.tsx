@@ -1,7 +1,8 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import { X } from 'lucide-react';
 import { visibleColumns } from '@/lib/columns';
 import { CallList } from './CallList';
+import type { MenuPoint } from './RowMenu';
 import type { Row } from './rows';
 import { Summary } from './Summary';
 import { useWidth } from './use-layout';
@@ -14,12 +15,14 @@ type Props = {
   hasRows: boolean;
   selectedId?: number;
   pinnedId?: number;
+  menuId?: number;
   big: boolean;
   waterfall: boolean;
   reveal: boolean;
   message: string;
   onlyFailed: boolean;
   onSelect: (id: number) => void;
+  onOpenMenu: (point: MenuPoint) => void;
   onDismiss: () => void;
   onDropFile: (file: File | undefined) => void;
   onOnlyFailed: (only: boolean) => void;
@@ -38,7 +41,7 @@ function Empty({ hasRows }: { hasRows: boolean }) {
   );
 }
 
-export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, waterfall, reveal, message, onlyFailed, onSelect, onDismiss, onDropFile, onOnlyFailed }: Props) {
+export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, menuId, big, waterfall, reveal, message, onlyFailed, onSelect, onOpenMenu, onDismiss, onDropFile, onOnlyFailed }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const listWidth = useWidth(listRef);
 
@@ -56,6 +59,21 @@ export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, 
     if (next) onSelect(next.id);
   };
 
+  const openMenu = (e: MouseEvent<HTMLDivElement>) => {
+    const clicked = (e.target as Element).closest<HTMLElement>('tr[data-id]');
+    if (clicked) {
+      e.preventDefault();
+      onOpenMenu({ rowId: Number(clicked.dataset.id), x: e.clientX, y: e.clientY });
+      return;
+    }
+    const isFromKeyboard = e.target === e.currentTarget && e.button !== 2;
+    const selected = isFromKeyboard && e.currentTarget.querySelector(`[data-id="${selectedId}"]`);
+    if (!selected || selectedId === undefined) return;
+    e.preventDefault();
+    const { left, bottom } = selected.getBoundingClientRect();
+    onOpenMenu({ rowId: selectedId, x: left, y: bottom });
+  };
+
   return (
     <div className="list-pane">
       <div
@@ -63,6 +81,7 @@ export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, 
         ref={listRef}
         tabIndex={0}
         onKeyDown={onListKey}
+        onContextMenu={openMenu}
         aria-label="Captured calls"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -79,7 +98,7 @@ export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, 
           </p>
         )}
         {visible.length ? (
-          <CallList rows={visible} listWidth={listWidth} columns={visibleColumns(listWidth, waterfall)} selectedId={selectedId} pinnedId={pinnedId} big={big} reveal={reveal} onSelect={onSelect} />
+          <CallList rows={visible} listWidth={listWidth} columns={visibleColumns(listWidth, waterfall)} selectedId={selectedId} pinnedId={pinnedId} menuId={menuId} big={big} reveal={reveal} onSelect={onSelect} />
         ) : (
           <Empty hasRows={hasRows} />
         )}

@@ -20,9 +20,10 @@ type Props = {
   onPin: () => void;
   onShowPinned: () => void;
   registry: Registry;
+  editVersion: number;
 };
 
-export function Detail({ row, reveal, live, wantedView, onView, onClose, onSchemas, pinned, onPin, onShowPinned, registry }: Props) {
+export function Detail({ row, reveal, live, wantedView, onView, onClose, onSchemas, pinned, onPin, onShowPinned, registry, editVersion }: Props) {
   const isPinned = pinned?.id === row.id;
   const { call, req } = row;
   const view = viewFor(row, wantedView);
@@ -64,7 +65,7 @@ export function Detail({ row, reveal, live, wantedView, onView, onClose, onSchem
 
   return (
     <>
-      <DetailHead row={row} reveal={reveal} view={view} onView={onView} onClose={onClose} isPinned={isPinned} onPin={onPin} registry={registry} />
+      <DetailHead row={row} reveal={reveal} view={view} onView={onView} onClose={onClose} isPinned={isPinned} onPin={onPin} registry={registry} editVersion={editVersion} />
       {body()}
     </>
   );

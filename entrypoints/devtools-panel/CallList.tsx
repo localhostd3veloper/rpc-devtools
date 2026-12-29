@@ -13,12 +13,13 @@ type Props = {
   columns: readonly Column[];
   selectedId?: number;
   pinnedId?: number;
+  menuId?: number;
   big: boolean;
   reveal: boolean;
   onSelect: (id: number) => void;
 };
 
-export function CallList({ rows, listWidth, columns, selectedId, pinnedId, big, reveal, onSelect }: Props) {
+export function CallList({ rows, listWidth, columns, selectedId, pinnedId, menuId, big, reveal, onSelect }: Props) {
   const { tableRef, style, handleProps } = useColumns(listWidth, columns);
   const showWaterfall = columns.includes('waterfall');
   const layout = showWaterfall ? layoutOf(rows) : undefined;
@@ -66,6 +67,7 @@ export function CallList({ rows, listWidth, columns, selectedId, pinnedId, big, 
             bar={layout?.bars.get(row.id)}
             selected={row.id === selectedId}
             pinned={row.id === pinnedId}
+            hasMenu={row.id === menuId}
             big={big}
             reveal={reveal}
             onSelect={() => onSelect(row.id)}

@@ -57,9 +57,10 @@ type Props = {
   isPinned: boolean;
   onPin: () => void;
   registry: Registry;
+  editVersion: number;
 };
 
-export function DetailHead({ row, reveal, view, onView, onClose, isPinned, onPin, registry }: Props) {
+export function DetailHead({ row, reveal, view, onView, onClose, isPinned, onPin, registry, editVersion }: Props) {
   const { call, req } = row;
   const views = viewsOf(row);
   const status = statusOf(row);
@@ -102,7 +103,7 @@ export function DetailHead({ row, reveal, view, onView, onClose, isPinned, onPin
           </div>
         )}
         <CopyMenu row={row} reveal={reveal} />
-        {canSend(row) && <Replay key={row.id} row={row} registry={registry} />}
+        {canSend(row) && <Replay key={editVersion} row={row} startsEditing={editVersion > 0} registry={registry} />}
       </div>
       <p className="meta">
         {!isPlainHttpStatus && (

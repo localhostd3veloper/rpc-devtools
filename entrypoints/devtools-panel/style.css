@@ -481,6 +481,11 @@ tbody tr.failed {
   background: var(--bad-row);
 }
 
+tbody tr[data-menu] {
+  outline: 1px solid var(--blue);
+  outline-offset: -1px;
+}
+
 tbody tr[aria-selected='true'] {
   background: var(--selected);
 }
@@ -823,6 +828,18 @@ tbody tr.batch-start td {
 .menu button:hover,
 .menu button:focus-visible {
   background: var(--hover);
+}
+
+.row-menu {
+  z-index: 10;
+  min-width: 160px;
+  outline: none;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
 }
 
 .tool.pin,
