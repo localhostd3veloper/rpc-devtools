@@ -60,11 +60,6 @@ export function Events({ call, req, reveal }: Props) {
   const label = eventNoun(call) === 'event' ? 'Event' : 'Message';
   return (
     <>
-      {call.stream && (
-        <p className="stream-note" role="status">
-          {STREAM_NOTE[call.stream]}
-        </p>
-      )}
       {call.error && (
         <>
           <h3>Error</h3>
@@ -75,6 +70,11 @@ export function Events({ call, req, reveal }: Props) {
         <h3>
           {label}s <span className="tool-count">{events.length}</span>
         </h3>
+        {call.stream && (
+          <span className="stream-note" role="status" title={STREAM_NOTE[call.stream]}>
+            {STREAM_NOTE[call.stream]}
+          </span>
+        )}
         {isOpen && (
           <button type="button" className="tool" aria-pressed={isFollowing} onClick={toggleFollow} title="Keep the newest in view. Scroll up to stop.">
             Follow

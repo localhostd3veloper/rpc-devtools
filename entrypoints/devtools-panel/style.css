@@ -1172,10 +1172,12 @@ tr.failed .cell-sub {
 }
 
 .stream-note {
-  display: flex;
-  align-items: center;
-  margin: 10px 0 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .state.live,
@@ -1213,14 +1215,15 @@ tr.failed .cell-sub {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 8px;
+  gap: 8px;
+  min-height: 30px;
   padding: 4px 0;
   background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
-.events-head h3 {
-  flex: 1;
+.detail .events-head h3 {
+  flex: none;
   margin: 0;
 }
 
@@ -1239,8 +1242,8 @@ tr.failed .cell-sub {
   list-style: none;
 }
 
-.events li {
-  border-top: 1px solid var(--line);
+.events > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
 }
 
 .event summary {
@@ -1268,6 +1271,10 @@ tr.failed .cell-sub {
   padding-bottom: 6px;
 }
 
+.event[open] > :not(summary) {
+  margin-left: 24px;
+}
+
 .event-chevron {
   flex: none;
 }
@@ -1283,7 +1290,7 @@ tr.failed .cell-sub {
 }
 
 .event-position {
-  min-width: 3ch;
+  min-width: 2ch;
 }
 
 .event-at {
