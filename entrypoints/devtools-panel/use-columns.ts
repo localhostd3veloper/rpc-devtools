@@ -22,7 +22,7 @@ export function useColumns(listWidth: number, shown: readonly Column[]) {
   const onPointerMove = (e: PointerEvent<HTMLSpanElement>) => {
     const current = drag.current;
     if (!current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    current.next = fitColumns(resizeColumns(current.start, current.border, e.clientX - current.x), listWidth, shown);
+    current.next = fitColumns(resizeColumns(current.start, current.border, e.clientX - current.x, shown), listWidth, shown);
     for (const [name, value] of Object.entries(widthVars(current.next))) tableRef.current?.style.setProperty(name, value);
   };
 
@@ -44,7 +44,7 @@ export function useColumns(listWidth: number, shown: readonly Column[]) {
       const step = { ArrowLeft: -KEY_STEP_PX, ArrowRight: KEY_STEP_PX }[e.key];
       if (step === undefined) return;
       e.preventDefault();
-      commit(fitColumns(resizeColumns(fitted, border, step), listWidth, shown));
+      commit(fitColumns(resizeColumns(fitted, border, step, shown), listWidth, shown));
     },
   });
 

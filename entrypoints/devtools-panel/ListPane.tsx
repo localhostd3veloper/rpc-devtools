@@ -1,12 +1,12 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
+import { visibleColumns } from '@/lib/columns';
 import { CallList } from './CallList';
 import type { Row } from './rows';
 import { Summary } from './Summary';
 import { useWidth } from './use-layout';
 
 const KEY_STEP: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
-const WATERFALL_MIN_LIST_PX = 800;
 
 type Props = {
   listed: Row[];
@@ -79,7 +79,7 @@ export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, 
           </p>
         )}
         {visible.length ? (
-          <CallList rows={visible} listWidth={listWidth} showWaterfall={waterfall && listWidth >= WATERFALL_MIN_LIST_PX} selectedId={selectedId} pinnedId={pinnedId} big={big} reveal={reveal} onSelect={onSelect} />
+          <CallList rows={visible} listWidth={listWidth} columns={visibleColumns(listWidth, waterfall)} selectedId={selectedId} pinnedId={pinnedId} big={big} reveal={reveal} onSelect={onSelect} />
         ) : (
           <Empty hasRows={hasRows} />
         )}

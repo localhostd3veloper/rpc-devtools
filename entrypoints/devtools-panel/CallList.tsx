@@ -1,16 +1,16 @@
-import { COLUMNS, WITHOUT_WATERFALL } from '@/lib/columns';
+import type { Column } from '@/lib/columns';
 import { CallRow } from './CallRow';
 import type { Row } from './rows';
 import { useColumns } from './use-columns';
 import { layoutOf, showGuides } from './waterfall-layout';
 import { WaterfallHead } from './WaterfallHead';
 
-const HEADERS = ['Name', 'Status', 'Type', 'Batch', 'Time'];
+const HEADER: Record<Column, string> = { status: 'Status', type: 'Type', batch: 'Batch', time: 'Time', waterfall: 'Waterfall' };
 
 type Props = {
   rows: Row[];
   listWidth: number;
-  showWaterfall: boolean;
+  columns: readonly Column[];
   selectedId?: number;
   pinnedId?: number;
   big: boolean;
@@ -18,10 +18,11 @@ type Props = {
   onSelect: (id: number) => void;
 };
 
-export function CallList({ rows, listWidth, showWaterfall, selectedId, pinnedId, big, reveal, onSelect }: Props) {
-  const { tableRef, style, handleProps } = useColumns(listWidth, showWaterfall ? COLUMNS : WITHOUT_WATERFALL);
+export function CallList({ rows, listWidth, columns, selectedId, pinnedId, big, reveal, onSelect }: Props) {
+  const { tableRef, style, handleProps } = useColumns(listWidth, columns);
+  const showWaterfall = columns.includes('waterfall');
   const layout = showWaterfall ? layoutOf(rows) : undefined;
-  const nextHeader = (i: number) => HEADERS[i + 1] ?? (showWaterfall ? 'Waterfall' : undefined);
+  const headers = ['Name', ...columns.map((column) => HEADER[column])];
   return (
     <table
       ref={tableRef}
@@ -31,23 +32,21 @@ export function CallList({ rows, listWidth, showWaterfall, selectedId, pinnedId,
     >
       <colgroup>
         <col />
-        <col className="w-status" />
-        <col className="w-type" />
-        <col className="w-batch" />
-        <col className="w-time" />
-        {showWaterfall && <col className="w-waterfall" />}
+        {columns.map((column) => (
+          <col key={column} className={`w-${column}`} />
+        ))}
       </colgroup>
       <thead>
         <tr>
-          {HEADERS.map((label, i) => (
+          {headers.filter((label) => label !== HEADER.waterfall).map((label, i) => (
             <th key={label} className={label === 'Time' ? 'num' : undefined}>
               {label}
-              {nextHeader(i) && (
+              {headers[i + 1] && (
                 <span
                   className="col-handle"
                   role="separator"
                   aria-orientation="vertical"
-                  aria-label={`Resize the ${label} and ${nextHeader(i)} columns`}
+                  aria-label={`Resize the ${label} and ${headers[i + 1]} columns`}
                   title="Drag to resize, double-click to reset"
                   tabIndex={0}
                   {...handleProps(i)}
@@ -63,7 +62,7 @@ export function CallList({ rows, listWidth, showWaterfall, selectedId, pinnedId,
           <CallRow
             key={row.id}
             row={row}
-            showWaterfall={showWaterfall}
+            columns={columns}
             bar={layout?.bars.get(row.id)}
             selected={row.id === selectedId}
             pinned={row.id === pinnedId}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_WIDTHS, fitColumns, MIN_WIDTH, NAME_SHARE, readWidths, resizeColumns, WITHOUT_WATERFALL } from './columns.ts';
+import { DEFAULT_WIDTHS, fitColumns, MIN_WIDTH, NAME_SHARE, readWidths, resizeColumns, visibleColumns, WITHOUT_WATERFALL } from './columns.ts';
 
 test('the Name border resizes only Status', () => {
   assert.deepEqual(resizeColumns(DEFAULT_WIDTHS, 0, -30), { ...DEFAULT_WIDTHS, status: 202 });
@@ -58,4 +58,16 @@ test('Waterfall gives way after Status', () => {
   assert.equal(fitted.status, MIN_WIDTH);
   assert.ok(fitted.waterfall < DEFAULT_WIDTHS.waterfall && fitted.waterfall > MIN_WIDTH);
   assert.equal(fitted.batch, DEFAULT_WIDTHS.batch);
+});
+
+test('a narrow list keeps only Status and Time beside Name', () => {
+  assert.deepEqual(visibleColumns(330, true), ['status', 'time']);
+  assert.deepEqual(visibleColumns(600, true), WITHOUT_WATERFALL);
+  assert.ok(visibleColumns(900, true).includes('waterfall'));
+  assert.ok(!visibleColumns(900, false).includes('waterfall'));
+});
+
+test('resizing with hidden columns moves width between the visible neighbours', () => {
+  const resized = resizeColumns(DEFAULT_WIDTHS, 1, -10, ['status', 'time']);
+  assert.deepEqual(resized, { ...DEFAULT_WIDTHS, status: DEFAULT_WIDTHS.status - 10, time: DEFAULT_WIDTHS.time + 10 });
 });

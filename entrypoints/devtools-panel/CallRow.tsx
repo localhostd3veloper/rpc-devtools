@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Call } from '@/lib/call';
+import type { Column } from '@/lib/columns';
 import type { Bar } from '@/lib/waterfall';
 import { redactUrl } from '@/lib/redact';
 import { transportLabel } from './Events';
@@ -32,9 +33,9 @@ const stateClass = (row: Row) => {
   return statusOf(row) === 'OK' || isQuietOk(row) ? 'state ok' : 'state';
 };
 
-type Props = { row: Row; showWaterfall: boolean; bar?: Bar; selected: boolean; pinned: boolean; big: boolean; reveal: boolean; onSelect: () => void; onHover: () => void };
+type Props = { row: Row; columns: readonly Column[]; bar?: Bar; selected: boolean; pinned: boolean; big: boolean; reveal: boolean; onSelect: () => void; onHover: () => void };
 
-export function CallRow({ row: r, showWaterfall, bar, selected, pinned, big, reveal, onSelect, onHover }: Props) {
+export function CallRow({ row: r, columns, bar, selected, pinned, big, reveal, onSelect, onHover }: Props) {
   const url = new URL(r.req.url);
   return (
     <tr
@@ -51,21 +52,25 @@ export function CallRow({ row: r, showWaterfall, bar, selected, pinned, big, rev
       <td title={statusOf(r)}>
         <Cell big={big} main={<span className={stateClass(r)}>{isStillOpen(r) && <span className="live-dot" aria-hidden="true" />}{statusOf(r)}</span>} sub={httpNote(r)} />
       </td>
-      <td>
-        <Cell
-          big={big}
-          main={r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}
-          sub={r.call ? (transportLabel(r.call) ?? r.req.method) : undefined}
-        />
-      </td>
-      <td className="muted" title={r.call?.events && eventCount(r.call)}>
-        {r.batch && <Cell big={big} main={`${r.batch.index + 1} of ${r.batch.size}`} />}
-        {r.call?.events && <Cell big={big} main={eventCount(r.call).replace('message', 'msg')} />}
-      </td>
+      {columns.includes('type') && (
+        <td>
+          <Cell
+            big={big}
+            main={r.call ? <span className={`badge ${r.call.protocol}`}>{PROTOCOL[r.call.protocol].label}</span> : <span className="muted">{r.req.method}</span>}
+            sub={r.call ? (transportLabel(r.call) ?? r.req.method) : undefined}
+          />
+        </td>
+      )}
+      {columns.includes('batch') && (
+        <td className="muted" title={r.call?.events && eventCount(r.call)}>
+          {r.batch && <Cell big={big} main={`${r.batch.index + 1} of ${r.batch.size}`} />}
+          {r.call?.events && <Cell big={big} main={eventCount(r.call).replace('message', 'msg')} />}
+        </td>
+      )}
       <td className="num muted" title={r.timings?.wait ? `Total ${ms(r.time)}, waiting for server ${ms(r.timings.wait)}` : undefined}>
         <Cell big={big} main={duration(r.time)} sub={r.timings?.wait ? ms(r.timings.wait) : undefined} />
       </td>
-      {showWaterfall && <WaterfallCell bar={bar} row={r} />}
+      {columns.includes('waterfall') && <WaterfallCell bar={bar} row={r} />}
     </tr>
   );
 }

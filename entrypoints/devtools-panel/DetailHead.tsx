@@ -7,7 +7,7 @@ import { copyText } from './copy';
 import { copyFormats } from './copy-formats';
 import { Replay } from './Replay';
 import { canSend } from './resend';
-import { duration, failed, isStillOpen, nameOf, shortUrl, statusOf, type Row } from './rows';
+import { duration, failed, isStillOpen, nameOf, PROTOCOL, shortUrl, statusOf, type Row } from './rows';
 import { viewsOf, type View } from './views';
 
 const COPIED_MS = 1500;
@@ -115,6 +115,7 @@ export function DetailHead({ row, reveal, view, onView, onClose, isPinned, onPin
           {req.method} {row.httpStatus}
         </span>
         <span>{duration(row.time)}</span>
+        {call && <span>{PROTOCOL[call.protocol].label}</span>}
         {row.batch && (
           <span>
             {row.batch.index + 1} of {row.batch.size} in batch
