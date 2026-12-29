@@ -47,7 +47,7 @@ The panel lives inside browser DevTools beside Elements, Console and Network, an
 
 ## Evidence on Hand
 
-- Real panel screenshots rendering traffic recorded from `pnpm demo`: `site/public/screenshots/` (tRPC batch, inferred Connect call, gRPC-web NOT_FOUND, Send › Edit on a binary Connect call with `demo/demo.proto` loaded), light and dark, retaken for v2.2.0.
+- Real panel screenshots rendering traffic recorded from `pnpm demo`: `site/public/screenshots/` (tRPC batch, inferred Connect call, gRPC-web NOT_FOUND, Send › Edit on a binary Connect call with `demo/demo.proto` loaded), light and dark, retaken for v2.6.0.
 - Recorded fixtures from real tRPC and Connect servers under `fixtures/`.
 - Chrome Web Store listing is live: https://chromewebstore.google.com/detail/rpc-devtools/pehgkbgablllgkhhhpccnldejefifpgg. No Firefox or Edge Add-ons listing yet.
 - No user counts, reviews, testimonials or press yet. Do not invent any.
