@@ -53,6 +53,10 @@ export function Toolbar({ hasRows, onClear, onOpenHar, onSaveHar, filters, onFil
         <span className="toolbar-sep" aria-hidden="true" />
         <div className="filters">
           <input type="search" className="filter" placeholder="Filter by procedure" aria-label="Filter by procedure" value={filters.text} onChange={(e) => onFilters({ ...filters, text: e.target.value })} />
+          <label className="check" title="Hide the calls that match the filter and show the rest">
+            <input type="checkbox" checked={filters.isInverted} onChange={(e) => onFilters({ ...filters, isInverted: e.target.checked })} />
+            Invert
+          </label>
           <select className="select" aria-label="Protocol" value={filters.protocol} onChange={(e) => onFilters({ ...filters, protocol: e.target.value as Filters['protocol'] })}>
             <option value="">All protocols</option>
             {(Object.keys(PROTOCOL) as Call['protocol'][]).map((p) => (
