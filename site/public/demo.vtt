@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:02.300 line:76%
+This is one line in your Network tab.
+
+00:00:02.300 --> 00:00:04.750 line:76%
+It's actually three tRPC calls.
+
+00:00:04.750 --> 00:00:07.400 line:76%
+RPC Devtools gives each one its own row,
+
+00:00:07.400 --> 00:00:10.230 line:76%
+with superjson unwrapped and secrets masked.
+
+00:00:10.250 --> 00:00:11.460 line:76%
+Protobuf?
+
+00:00:11.950 --> 00:00:13.980 line:76%
+It reads that without a schema.
+
+00:00:14.950 --> 00:00:18.120 line:76%
+Add your .proto and you get the real field names.
+
+00:00:18.950 --> 00:00:21.350 line:76%
+This call says HTTP 200.
+
+00:00:21.350 --> 00:00:22.550 line:76%
+It still failed.
+
+00:00:22.650 --> 00:00:25.160 line:76%
+And live streams show up event by event.
+
+00:00:26.300 --> 00:00:30.000 line:76%
+RPC Devtools, for Chrome, Edge and Firefox.

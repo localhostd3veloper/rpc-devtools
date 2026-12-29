@@ -37,6 +37,8 @@ export function DemoPlayer({ describedBy, className }: { describedBy: string; cl
         return player.togglePlay();
       case 'm':
         return player.toggleMute();
+      case 'c':
+        return player.toggleSubtitles();
       case 'f':
         return player.toggleFullscreen();
     }
@@ -69,8 +71,10 @@ export function DemoPlayer({ describedBy, className }: { describedBy: string; cl
           height={1080}
           playsInline
           preload="none"
-          className="size-full object-contain"
-        />
+          className="size-full object-contain [&::cue]:bg-ink/85 [&::cue]:font-sans [&::cue]:text-bone max-md:[&::cue]:text-sm"
+        >
+          <track kind="captions" src="/demo.vtt" srcLang="en" label="English" />
+        </video>
 
         {!player.hasStarted && (
           <PlayerButton
@@ -114,6 +118,7 @@ export function DemoPlayer({ describedBy, className }: { describedBy: string; cl
                 {formatClock(player.currentSeconds)} / {formatClock(DEMO_DURATION_SECONDS)}
               </span>
               <span className="flex-1" />
+              <PlayerButton icon="captions" label="Subtitles" isPressed={player.hasSubtitles} onClick={player.toggleSubtitles} />
               <PlayerButton icon={player.isMuted ? 'muted' : 'sound'} label={player.isMuted ? 'Unmute' : 'Mute'} onClick={player.toggleMute} />
               <PlayerButton
                 icon={player.isFullscreen ? 'shrink' : 'expand'}

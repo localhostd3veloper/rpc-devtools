@@ -17,6 +17,7 @@ export function useVideoPlayer(durationSeconds: number) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [hasSubtitles, setHasSubtitles] = useState(false);
   const [isIdle, setIsIdle] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [currentSeconds, setCurrentSeconds] = useState(0);
@@ -61,6 +62,13 @@ export function useVideoPlayer(durationSeconds: number) {
     if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
   }
 
+  function toggleSubtitles() {
+    const track = videoRef.current?.textTracks[0];
+    if (!track) return;
+    track.mode = track.mode === 'showing' ? 'disabled' : 'showing';
+    setHasSubtitles(track.mode === 'showing');
+  }
+
   function toggleFullscreen() {
     if (document.fullscreenElement) return void document.exitFullscreen();
     if (frameRef.current?.requestFullscreen) return void frameRef.current.requestFullscreen();
@@ -68,6 +76,7 @@ export function useVideoPlayer(durationSeconds: number) {
   }
 
   const videoEvents = {
+    onLoadedMetadata: () => setHasSubtitles(videoRef.current?.textTracks[0]?.mode === 'showing'),
     onPlay: () => setIsPlaying(true),
     onPause: () => setIsPlaying(false),
     onWaiting: () => setIsWaiting(true),
@@ -87,6 +96,7 @@ export function useVideoPlayer(durationSeconds: number) {
     isPlaying,
     isWaiting,
     isMuted,
+    hasSubtitles,
     isFullscreen,
     isResting: isPlaying && isIdle,
     currentSeconds,
@@ -95,6 +105,7 @@ export function useVideoPlayer(durationSeconds: number) {
     seek,
     playFrom,
     toggleMute,
+    toggleSubtitles,
     toggleFullscreen,
   };
 }
