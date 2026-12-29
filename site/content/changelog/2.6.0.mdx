@@ -1,0 +1,17 @@
+---
+title: 2.6.0
+description: Input and output in separate panels, a right-click menu on calls, an Invert option for the filter, and a list that stays readable when it is narrow.
+version: 2.6.0
+date: 2026-12-29T14:46:00Z
+---
+
+- A call's details are now two panels, input above output, or request above response in **Raw**. Each scrolls on its own, and the name, status and buttons stay in place. Drag the line between them to resize.
+- Right-click a call in the list to send it again, edit and send it, copy it or pin it without opening its details. See [Panel controls](/docs/panel#right-click-menu).
+- **Invert**, next to the filter, hides the calls that match and shows the rest.
+- **Timing** is now a view next to **Decoded** and **Raw**. It used to sit below the output, a long scroll away on large responses.
+- There are fewer buttons above a call. **Copy** and **Send** are menus, and **Pin** is an icon next to the close button.
+- While the list is narrower than 560 pixels, it shows only Name, Status and Time, so error codes such as **NOT_FOUND** fit more often. The details now show the protocol, and still show the position in a batch.
+- When Chrome drops the outputs of an `httpBatchStreamLink` batch, or hides the events of an SSE subscription, the message now has a **Turn on Live** button.
+- Fixed: opened events in a stream had stray lines between their fields.
+- Fixed: on panels between about 560 and 720 pixels wide, the filters overlapped the Live and Schemas buttons.
+- No new permission.
