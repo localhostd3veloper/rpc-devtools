@@ -12,7 +12,7 @@ export function useFollow(count: number, isOpen: boolean) {
   }, [count, isFollowing]);
 
   useEffect(() => {
-    const scroller = endRef.current?.closest('.detail');
+    const scroller = endRef.current?.closest('.detail-pane');
     if (!isActive || !scroller) return;
     let lastTop = scroller.scrollTop;
     const stopWhenScrolledUp = () => {

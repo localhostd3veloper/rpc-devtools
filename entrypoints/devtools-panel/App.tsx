@@ -13,6 +13,7 @@ import { useLive } from './use-live';
 import { useSchemas } from './use-schemas';
 import { usePanelSettings } from './use-settings';
 import { useSplit } from './use-split';
+import type { View } from './views';
 
 const STACK_QUERY = '(max-width: 640px)';
 
@@ -22,13 +23,13 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<number>();
   const [pinnedId, setPinnedId] = useState<number>();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [raw, setRaw] = useState(false);
+  const [view, setView] = useState<View>('decoded');
   const [schemasOpen, setSchemasOpen] = useState(false);
   const [message, setMessage] = useState('');
   const capture = useCapture({ registry: schemas.built.registry, preserve: settings.preserve, onNavigated: () => setSelectedId(undefined) });
   const live = useLive(capture.pageUrl, setMessage);
   const stacked = useMedia(STACK_QUERY);
-  const { split, bodyRef, dividerProps } = useSplit(stacked);
+  const { split, bodyRef, dividerProps } = useSplit<HTMLElement>({ stacked, storageKey: 'rpc-devtools:split', defaultSplit: 0.58 });
   const { rows, setRows } = capture;
 
   const visible = useMemo(() => visibleRows(rows, filters, settings.showAll), [rows, filters, settings.showAll]);
@@ -105,8 +106,8 @@ export default function App() {
                 key={selected.id}
                 row={selected}
                 reveal={settings.reveal}
-                raw={raw}
-                onRaw={setRaw}
+                wantedView={view}
+                onView={setView}
                 onClose={() => setSelectedId(undefined)}
                 onSchemas={() => setSchemasOpen(true)}
                 pinned={pinned}

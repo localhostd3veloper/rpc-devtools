@@ -1,15 +1,17 @@
 import type { Registry } from '@bufbuild/protobuf';
-import { DecodedCall, RawExchange } from './CallBody';
+import { DecodedInput, DecodedOutput, RawRequestBody, RawResponseBody } from './CallBody';
 import { Compare } from './Compare';
 import { DetailHead } from './DetailHead';
+import { DetailPanes } from './DetailPanes';
 import type { Row } from './rows';
 import { Timing } from './Timing';
+import { viewFor, type View } from './views';
 
 type Props = {
   row: Row;
   reveal: boolean;
-  raw: boolean;
-  onRaw: (raw: boolean) => void;
+  wantedView: View;
+  onView: (view: View) => void;
   onClose: () => void;
   onSchemas: () => void;
   pinned?: Row;
@@ -18,15 +20,50 @@ type Props = {
   registry: Registry;
 };
 
-export function Detail({ row, reveal, raw, onRaw, onClose, onSchemas, pinned, onPin, onShowPinned, registry }: Props) {
+export function Detail({ row, reveal, wantedView, onView, onClose, onSchemas, pinned, onPin, onShowPinned, registry }: Props) {
   const isPinned = pinned?.id === row.id;
   const { call, req } = row;
+  const view = viewFor(row, wantedView);
+  const compare = pinned && !isPinned && <Compare pinned={pinned} row={row} reveal={reveal} onShow={onShowPinned} />;
+
+  const body = () => {
+    if (view === 'timing') return <Timing timings={row.timings} />;
+    if (view === 'decoded' && call) {
+      return (
+        <DetailPanes
+          key={view}
+          requestLabel="Input"
+          request={
+            <>
+              {compare}
+              <DecodedInput call={call} reveal={reveal} onSchemas={onSchemas} />
+            </>
+          }
+          responseLabel="Output"
+          response={<DecodedOutput call={call} req={req} reveal={reveal} onSchemas={onSchemas} />}
+        />
+      );
+    }
+    return (
+      <DetailPanes
+        key={view}
+        requestLabel="Request"
+        request={
+          <>
+            {compare}
+            <RawRequestBody req={req} reveal={reveal} />
+          </>
+        }
+        responseLabel="Response"
+        response={<RawResponseBody req={req} reveal={reveal} />}
+      />
+    );
+  };
+
   return (
     <>
-      <DetailHead row={row} reveal={reveal} raw={raw} onRaw={onRaw} onClose={onClose} isPinned={isPinned} onPin={onPin} registry={registry} />
-      {pinned && !isPinned && <Compare pinned={pinned} row={row} reveal={reveal} onShow={onShowPinned} />}
-      {call && !raw ? <DecodedCall call={call} req={req} reveal={reveal} onSchemas={onSchemas} /> : <RawExchange req={req} reveal={reveal} />}
-      {row.timings && <Timing timings={row.timings} />}
+      <DetailHead row={row} reveal={reveal} view={view} onView={onView} onClose={onClose} isPinned={isPinned} onPin={onPin} registry={registry} />
+      {body()}
     </>
   );
 }

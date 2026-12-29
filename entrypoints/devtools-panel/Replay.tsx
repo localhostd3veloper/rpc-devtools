@@ -1,31 +1,21 @@
 import type { Registry } from '@bufbuild/protobuf';
 import { useState, type KeyboardEvent } from 'react';
 import type { Call, RawRequest } from '@/lib/call';
-import { replayScript, withInput } from '@/lib/replay';
+import { ActionMenu } from './ActionMenu';
+import { batchIndexOf, canEdit, editedOrError, sendFromPage } from './resend';
+import type { Row } from './rows';
 
-type Props = { req: RawRequest; call?: Call; index: number; registry?: Registry };
+type Props = { row: Row; registry?: Registry };
 
-const editedOrError = (req: RawRequest, call: Call, index: number, input: unknown, registry?: Registry) => {
-  try {
-    return withInput(req, call, index, input, registry);
-  } catch (e) {
-    return e instanceof Error ? e : new Error(String(e));
-  }
-};
+const inputText = (call: Call | undefined) => JSON.stringify(call?.input ?? null, null, 2);
 
-export function Replay({ req, call, index, registry }: Props) {
+export function Replay({ row, registry }: Props) {
+  const { req, call } = row;
+  const isEditable = canEdit(row, registry);
   const [draft, setDraft] = useState<string>();
   const [note, setNote] = useState('');
-  const editable = call !== undefined && editedOrError(req, call, index, call.input, registry) !== null;
 
-  const send = (target: RawRequest) =>
-    chrome.devtools.inspectedWindow.eval(replayScript(target), (_, error) =>
-      setNote(
-        error?.isError || error?.isException
-          ? `Not sent: ${String(error.value ?? error.description)}`
-          : 'Sent from the inspected page. The response shows up in the list when it finishes.',
-      ),
-    );
+  const send = (target: RawRequest) => sendFromPage(target, setNote);
 
   const sendDraft = () => {
     if (!call || draft === undefined) return;
@@ -36,7 +26,7 @@ export function Replay({ req, call, index, registry }: Props) {
       setNote(`The input isn't valid JSON. ${e instanceof Error ? e.message : ''}`);
       return;
     }
-    const target = editedOrError(req, call, index, input, registry);
+    const target = editedOrError(req, call, batchIndexOf(row), input, registry);
     if (target instanceof Error) {
       setNote(`The input doesn't fit the schema. ${target.message}`);
       return;
@@ -56,22 +46,16 @@ export function Replay({ req, call, index, registry }: Props) {
 
   return (
     <>
-      <div className="segmented" role="group" aria-label="Send again">
-        <span className="segmented-label">Send</span>
-        <button type="button" title="Send this request again from the inspected page, so its cookies apply" onClick={() => send(req)}>
-          Again
-        </button>
-        {editable && (
-          <button
-            type="button"
-            aria-pressed={draft !== undefined}
-            title="Change the input, then send it as a new request"
-            onClick={() => setDraft(draft === undefined ? JSON.stringify(call.input ?? null, null, 2) : undefined)}
-          >
-            Edit
-          </button>
-        )}
-      </div>
+      <ActionMenu
+        label="Send"
+        title="Send this call again"
+        actions={[
+          { label: 'Again', title: 'Send this request again from the inspected page, so its cookies apply', onSelect: () => send(req) },
+          ...(isEditable
+            ? [{ label: 'Edit', title: 'Change the input, then send it as a new request', onSelect: () => setDraft(inputText(call)) }]
+            : []),
+        ]}
+      />
       {draft !== undefined && (
         <div className="replay-editor">
           <textarea

@@ -565,33 +565,60 @@ tr.failed .muted {
 }
 
 .detail {
+  display: grid;
+  grid-template-rows: auto minmax(200px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
   overflow: auto;
-  padding: 0 12px 16px;
+}
+
+.detail-panes {
+  display: grid;
+  grid-template-rows: fit-content(calc(var(--split) * 100%)) 5px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.detail-pane {
+  overflow: auto;
+  padding: 0 12px 8px;
+}
+
+.detail .detail-pane > h3:first-child {
+  margin-top: 6px;
+}
+
+.detail-panes > .divider {
+  cursor: row-resize;
+}
+
+.detail-panes > .divider::after {
+  inset: 2px 0;
 }
 
 .detail-head {
-  padding: 10px 0;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--line);
 }
 
 .detail-title {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 4px;
+  margin-bottom: 4px;
 }
 
 .detail-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .detail h2 {
   flex: 1;
   margin: 0;
-  font: 600 13px var(--mono);
+  font: 600 13px/22px var(--mono);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -624,7 +651,7 @@ tr.failed .muted {
 }
 
 .detail h3 {
-  margin: 14px 0 6px;
+  margin: 12px 0 4px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
@@ -742,14 +769,6 @@ tbody tr.batch-start td {
   outline-offset: -2px;
 }
 
-.segmented-label {
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
-  color: var(--text-muted);
-  background: var(--surface);
-}
-
 .swap {
   display: inline-grid;
 }
@@ -769,12 +788,54 @@ tbody tr.batch-start td {
   color: var(--teal);
 }
 
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--line);
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--hover);
+}
+
+.tool.pin,
 .tool.close {
-  width: 24px;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1;
   color: var(--text-muted);
+}
+
+.tool.pin[aria-pressed='true'] {
+  color: var(--violet);
+}
+
+.tool.pin[aria-pressed='true'] svg {
+  fill: currentColor;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -788,6 +849,7 @@ tbody tr.batch-start td {
   grid-template-columns: max-content 1fr max-content;
   gap: 4px 8px;
   align-items: center;
+  margin-top: 10px;
   font-size: 11px;
 }
 

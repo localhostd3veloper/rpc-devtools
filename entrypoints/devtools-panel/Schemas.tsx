@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 import { browser } from 'wxt/browser';
 import { BSR_ORIGIN, fetchModule, parseModule } from '@/lib/bsr';
 import { toBase64 } from '@/lib/envelope';
@@ -72,8 +73,8 @@ export function Schemas({ open, sources, services, error, onAdd, onRemove, onClo
     <dialog ref={dialog} className="schemas" aria-labelledby="schemas-title" onClose={onClose}>
       <div className="schemas-head">
         <h2 id="schemas-title">Schemas</h2>
-        <button type="button" className="tool close" aria-label="Close schemas" onClick={onClose}>
-          ×
+        <button type="button" className="tool icon close" aria-label="Close schemas" onClick={onClose}>
+          <X size={14} />
         </button>
       </div>
       <p className="muted">

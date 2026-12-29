@@ -1,14 +1,14 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
-const SPLIT_KEY = 'rpc-devtools:split';
-const DEFAULT_SPLIT = 0.58;
 const KEY_STEP = 0.05;
 
 const clampSplit = (f: number) => Math.min(0.8, Math.max(0.2, f));
 
-export function useSplit(stacked: boolean) {
-  const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(SPLIT_KEY)) || DEFAULT_SPLIT));
-  const bodyRef = useRef<HTMLElement>(null);
+type Options = { stacked: boolean; storageKey: string; defaultSplit: number };
+
+export function useSplit<T extends HTMLElement>({ stacked, storageKey, defaultSplit }: Options) {
+  const [split, setSplit] = useState(() => clampSplit(Number(localStorage.getItem(storageKey)) || defaultSplit));
+  const bodyRef = useRef<T>(null);
   const dragged = useRef(split);
 
   const commit = (f: number) => {
@@ -16,7 +16,7 @@ export function useSplit(stacked: boolean) {
     dragged.current = next;
     bodyRef.current?.style.setProperty('--split', String(next));
     setSplit(next);
-    localStorage.setItem(SPLIT_KEY, String(next));
+    localStorage.setItem(storageKey, String(next));
   };
 
   const dividerProps = {
@@ -29,7 +29,7 @@ export function useSplit(stacked: boolean) {
       bodyRef.current.style.setProperty('--split', String(f));
     },
     onPointerUp: () => commit(dragged.current),
-    onDoubleClick: () => commit(DEFAULT_SPLIT),
+    onDoubleClick: () => commit(defaultSplit),
     onKeyDown: (e: KeyboardEvent) => {
       const step = { ArrowLeft: -KEY_STEP, ArrowUp: -KEY_STEP, ArrowRight: KEY_STEP, ArrowDown: KEY_STEP }[e.key];
       if (step === undefined) return;

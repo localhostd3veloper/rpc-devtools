@@ -1,48 +1,45 @@
 import type { Registry } from '@bufbuild/protobuf';
 import { Fragment, useEffect, useState } from 'react';
-import { toCurl } from '@/lib/curl';
+import { Pin, X } from 'lucide-react';
 import { redactUrl } from '@/lib/redact';
-import { asJson, forAi } from './call-text';
+import { ActionMenu } from './ActionMenu';
 import { copyText } from './copy';
+import { copyFormats } from './copy-formats';
 import { Replay } from './Replay';
+import { canSend } from './resend';
 import { duration, failed, isStillOpen, nameOf, shortUrl, statusOf, type Row } from './rows';
+import { viewsOf, type View } from './views';
 
 const COPIED_MS = 1500;
 
-const VIEWS = [
-  [false, 'Decoded', 'Show the decoded call'],
-  [true, 'Raw', 'Show the request as it went over the wire'],
-] as const;
+const VIEW_TEXT: Record<View, { label: string; title: string }> = {
+  decoded: { label: 'Decoded', title: 'Show the decoded call' },
+  raw: { label: 'Raw', title: 'Show the request as it went over the wire' },
+  timing: { label: 'Timing', title: 'Show where the time went' },
+};
 
-function CopyButtons({ row, reveal }: { row: Row; reveal: boolean }) {
-  const [copied, setCopied] = useState('');
+function CopyMenu({ row, reveal }: { row: Row; reveal: boolean }) {
+  const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(''), COPIED_MS);
+    if (!isCopied) return;
+    const timer = setTimeout(() => setIsCopied(false), COPIED_MS);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [isCopied]);
 
-  const formats = [
-    ['AI', 'Copy for AI: a short summary to paste into a chat', () => forAi(row, reveal)],
-    ['JSON', 'Copy the decoded call as JSON', () => asJson(row, reveal)],
-    ['cURL', 'Copy the request as a cURL command', () => toCurl(row.req, reveal)],
-  ] as const;
+  const label = (
+    <span className="swap" data-on={isCopied}>
+      <span>Copy</span>
+      <span aria-hidden={!isCopied}>Copied</span>
+    </span>
+  );
 
   return (
-    <div className="segmented" role="group" aria-label="Copy">
-      <span className="segmented-label">Copy</span>
-      {formats
-        .filter(([label]) => label !== 'cURL' || row.call?.transport !== 'websocket')
-        .map(([label, title, text]) => (
-          <button key={label} type="button" title={title} onClick={() => setCopied(copyText(text()) ? label : '')}>
-            <span className="swap" data-on={copied === label}>
-              <span>{label}</span>
-              <span aria-hidden={copied !== label}>Copied</span>
-            </span>
-          </button>
-        ))}
-    </div>
+    <ActionMenu
+      label={label}
+      title="Copy this call"
+      actions={copyFormats(row, reveal).map(({ label: format, title, text }) => ({ label: format, title, onSelect: () => setIsCopied(copyText(text())) }))}
+    />
   );
 }
 
@@ -54,16 +51,19 @@ const statusClass = (row: Row) => {
 type Props = {
   row: Row;
   reveal: boolean;
-  raw: boolean;
-  onRaw: (raw: boolean) => void;
+  view: View;
+  onView: (view: View) => void;
   onClose: () => void;
   isPinned: boolean;
   onPin: () => void;
   registry: Registry;
 };
 
-export function DetailHead({ row, reveal, raw, onRaw, onClose, isPinned, onPin, registry }: Props) {
+export function DetailHead({ row, reveal, view, onView, onClose, isPinned, onPin, registry }: Props) {
   const { call, req } = row;
+  const views = viewsOf(row);
+  const status = statusOf(row);
+  const isPlainHttpStatus = status === String(row.httpStatus);
   return (
     <div className="detail-head">
       <div className="detail-title">
@@ -77,34 +77,41 @@ export function DetailHead({ row, reveal, raw, onRaw, onClose, isPinned, onPin, 
               </Fragment>
             ))}
         </h2>
-        <button type="button" className="tool close" aria-label="Close details" title="Close (Esc)" onClick={onClose}>
-          ×
+        <button
+          type="button"
+          className="tool icon pin"
+          aria-label="Pin"
+          aria-pressed={isPinned}
+          onClick={onPin}
+          title={isPinned ? 'Stop comparing against this call' : 'Pin this call, then select another to see what changed'}
+        >
+          <Pin size={14} />
+        </button>
+        <button type="button" className="tool icon close" aria-label="Close details" title="Close (Esc)" onClick={onClose}>
+          <X size={14} />
         </button>
       </div>
       <div className="detail-actions">
-        {call && (
+        {views.length > 1 && (
           <div className="segmented" role="group" aria-label="View">
-            {VIEWS.map(([value, label, title]) => (
-              <button key={label} type="button" aria-pressed={raw === value} title={title} onClick={() => onRaw(value)}>
-                {label}
+            {views.map((option) => (
+              <button key={option} type="button" aria-pressed={view === option} title={VIEW_TEXT[option].title} onClick={() => onView(option)}>
+                {VIEW_TEXT[option].label}
               </button>
             ))}
           </div>
         )}
-        <CopyButtons row={row} reveal={reveal} />
-        <div className="segmented">
-          <button type="button" aria-pressed={isPinned} onClick={onPin} title={isPinned ? 'Stop comparing against this call' : 'Pin this call, then select another to see what changed'}>
-            {isPinned ? 'Pinned' : 'Pin'}
-          </button>
-        </div>
-        {!call?.transport && <Replay key={row.id} req={req} call={call} index={row.batch?.index ?? 0} registry={registry} />}
+        <CopyMenu row={row} reveal={reveal} />
+        {canSend(row) && <Replay key={row.id} row={row} registry={registry} />}
       </div>
       <p className="meta">
-        <span className={statusClass(row)}>
-          {isStillOpen(row) && <span className="live-dot" aria-hidden="true" />}
-          {statusOf(row)}
-        </span>
-        <span>
+        {!isPlainHttpStatus && (
+          <span className={statusClass(row)}>
+            {isStillOpen(row) && <span className="live-dot" aria-hidden="true" />}
+            {status}
+          </span>
+        )}
+        <span className={isPlainHttpStatus ? statusClass(row) : undefined}>
           {req.method} {row.httpStatus}
         </span>
         <span>{duration(row.time)}</span>

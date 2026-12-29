@@ -41,27 +41,31 @@ function Outcome({ call, req, reveal }: Omit<DecodedProps, 'onSchemas'>) {
   return <Value value={call.output} label="Output" reveal={reveal} />;
 }
 
-export function DecodedCall({ call, req, reveal, onSchemas }: DecodedProps) {
+export function DecodedInput({ call, reveal, onSchemas }: Omit<DecodedProps, 'req'>) {
   return (
     <>
       <h3>Input{call.inferred && <InferredTag onClick={onSchemas} />}</h3>
       {call.input === undefined ? <p className="muted">No input</p> : <Value value={call.input} label="Input" reveal={reveal} />}
-      {call.events ? (
-        <Events call={call} req={req} reveal={reveal} />
-      ) : (
-        <>
-          <h3>
-            {call.error ? 'Error' : 'Output'}
-            {call.inferred && !call.error && <InferredTag onClick={onSchemas} />}
-          </h3>
-          <Outcome call={call} req={req} reveal={reveal} />
-        </>
-      )}
     </>
   );
 }
 
-export function RawExchange({ req, reveal }: { req: RawRequest; reveal: boolean }) {
+export function DecodedOutput({ call, req, reveal, onSchemas }: DecodedProps) {
+  if (call.events) return <Events call={call} req={req} reveal={reveal} />;
+  return (
+    <>
+      <h3>
+        {call.error ? 'Error' : 'Output'}
+        {call.inferred && !call.error && <InferredTag onClick={onSchemas} />}
+      </h3>
+      <Outcome call={call} req={req} reveal={reveal} />
+    </>
+  );
+}
+
+type RawProps = { req: RawRequest; reveal: boolean };
+
+export function RawRequestBody({ req, reveal }: RawProps) {
   const query = [...new URL(req.url).searchParams];
   return (
     <>
@@ -73,6 +77,13 @@ export function RawExchange({ req, reveal }: { req: RawRequest; reveal: boolean 
       )}
       <h3>Request body</h3>
       <Body text={readableBody(req, req.requestBody ?? '')} label="Request body" reveal={reveal} />
+    </>
+  );
+}
+
+export function RawResponseBody({ req, reveal }: RawProps) {
+  return (
+    <>
       <h3>Response body{req.responseEncoding === 'base64' ? ' (base64)' : ''}</h3>
       {req.responseDropped ? <DroppedBody req={req} /> : <Body text={readableBody(req, req.responseBody)} label="Response body" reveal={reveal} />}
     </>

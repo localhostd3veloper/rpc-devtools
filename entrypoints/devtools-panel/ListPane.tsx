@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { X } from 'lucide-react';
 import { CallList } from './CallList';
 import type { Row } from './rows';
 import { Summary } from './Summary';
@@ -72,8 +73,8 @@ export function ListPane({ listed, visible, hasRows, selectedId, pinnedId, big, 
         {message && (
           <p className="list-message" role="status">
             <span>{message}</span>
-            <button type="button" className="tool close" aria-label="Dismiss" onClick={onDismiss}>
-              ×
+            <button type="button" className="tool icon close" aria-label="Dismiss" onClick={onDismiss}>
+              <X size={14} />
             </button>
           </p>
         )}

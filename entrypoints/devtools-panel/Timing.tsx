@@ -1,29 +1,22 @@
 import { Fragment } from 'react';
-import { ms, PHASES, type Timings } from './rows';
+import { ms, phasesOf, type Timings } from './rows';
 
-export function Timing({ timings }: { timings: Timings }) {
-  let offset = 0;
-  const phases = PHASES.map(([key, label]) => {
-    const duration = Math.max(0, timings[key] ?? 0);
-    const start = offset;
-    offset += duration;
-    return [label, duration, start] as const;
-  }).filter(([, duration]) => duration > 0);
-  if (!phases.length) return null;
+export function Timing({ timings }: { timings?: Timings }) {
+  const phases = phasesOf(timings);
+  const totalMs = phases.reduce((sum, { durationMs }) => sum + durationMs, 0);
   return (
-    <>
-      <h3>Timing</h3>
+    <section className="detail-pane" aria-label="Timing" tabIndex={0}>
       <div className="timing">
-        {phases.map(([label, duration, start]) => (
+        {phases.map(({ label, durationMs, startMs }) => (
           <Fragment key={label}>
             <span className="timing-label">{label}</span>
             <span className="timing-track">
-              <span className={`timing-bar ${label === 'Waiting for server' ? 'wait' : ''}`} style={{ left: `${(start / offset) * 100}%`, width: `${Math.max(1, (duration / offset) * 100)}%` }} />
+              <span className={`timing-bar ${label === 'Waiting for server' ? 'wait' : ''}`} style={{ left: `${(startMs / totalMs) * 100}%`, width: `${Math.max(1, (durationMs / totalMs) * 100)}%` }} />
             </span>
-            <span className="timing-ms">{ms(duration)}</span>
+            <span className="timing-ms">{ms(durationMs)}</span>
           </Fragment>
         ))}
       </div>
-    </>
+    </section>
   );
 }

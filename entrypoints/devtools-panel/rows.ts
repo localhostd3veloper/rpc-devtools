@@ -22,6 +22,15 @@ export const PHASES = [
   ['receive', 'Download'],
 ] as const;
 
+export function phasesOf(timings: Timings | undefined) {
+  let startMs = 0;
+  return PHASES.map(([key, label]) => {
+    const phase = { label, durationMs: Math.max(0, timings?.[key] ?? 0), startMs };
+    startMs += phase.durationMs;
+    return phase;
+  }).filter(({ durationMs }) => durationMs > 0);
+}
+
 export type Row = {
   id: number;
   req: RawRequest;
