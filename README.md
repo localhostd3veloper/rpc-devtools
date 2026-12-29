@@ -25,19 +25,21 @@ A DevTools panel that decodes tRPC, gRPC-web and Connect traffic. You don't inst
 
 ## Working with calls
 
-- Filter by procedure name, protocol or status.
-- The timing breakdown shows queueing, sending, waiting for the server and download.
+- Filter by procedure name, protocol or status. **Invert** hides the calls that match the name instead.
+- A call's input and output sit in two panels that scroll separately. Drag the line between them to resize.
+- **Timing** shows queueing, sending, waiting for the server and download.
 - **Raw** shows the query string and bodies exactly as captured.
 - **Open HAR** (the upload arrow), or dropping a `.har` file on the list, decodes a HAR export from the Network panel or another browser. Calls in a bug report can be read without reproducing them. A schema you have added applies to opened calls too.
 - **Save HAR** (the download arrow) writes every captured request to a HAR file that the panel, or the Network panel, can open again. Secrets are masked in the file unless **Show secrets** is ticked.
 - **Send › Again** repeats a request from the inspected page, so its cookies apply, and the response lands in the list as a new call. **Send › Edit** lets you change the input of a call before it goes. Binary gRPC-web and Connect calls are re-encoded through the loaded schema. A call taken from a tRPC batch is sent on its own.
 - **Live**, in the toolbar, shows each result of a streamed tRPC batch as it arrives, instead of all at once at the end. It also shows tRPC subscriptions over SSE and WebSockets, one row each with every event and the time it arrived, plus queries and mutations sent over a WebSocket. Connect and gRPC-web server streams sent with `fetch`, as connect-web does, list each message the same way. It needs access to the site you are inspecting, which the browser asks for when you turn it on, and it also reads the outputs Chrome drops when `httpBatchStreamLink` cancels its request. See [Live capture](https://rpc-devtools.pages.dev/docs/live-capture).
+- Right-click a call in the list to send, edit, copy or pin it without opening its details.
 - **Pin** a call, then select another to see what changed between them: each differing field of the input, output or error, listed by path.
 - **Copy** gives you a short summary to paste into an AI chat, the decoded call as JSON, or a cURL command that replays the request. Binary bodies are replayed byte for byte.
 - Passwords, tokens, cookies, API keys and anything shaped like a JWT or Bearer token are masked until you tick **Show secrets** under Settings (the gear). While they are shown, a **Secrets shown** button stays in the toolbar. Copies are masked too. The masking matches names and token shapes, so it can miss a secret stored under an unusual name. Check a copy before you share it.
 - The **Waterfall** column puts every call on one time axis, with a ruler in its header. Hover a call to draw its start and end across every row, so you can see which calls ran in parallel and which waited for it; a subscription marks each event on its bar. Turn it off under Settings. It hides while the list is narrower than 800 pixels.
 - **Big rows**, under Settings, adds a second line to each call with its URL, HTTP status, method and server wait, like Big request rows in the Network panel.
-- Drag the divider to resize the list and the details. The Name column keeps at least 40% of the list however narrow the panel gets. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme.
+- Drag the divider to resize the list and the details. The Name column keeps at least 40% of the list however narrow the panel gets, and the Type and Batch columns hide while the list is narrower than 560 pixels. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/public/screenshots/connect-edit-dark.png">

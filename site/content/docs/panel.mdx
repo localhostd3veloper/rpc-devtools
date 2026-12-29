@@ -11,6 +11,7 @@ description: The RPC panel's toolbar and settings, from filters and schemas to H
 | Open HAR (upload arrow) | [Decodes a HAR export](/docs/opening-har-files) |
 | Save HAR (download arrow) | [Saves every captured request](/docs/opening-har-files#saving-a-session) to a HAR file |
 | Filter | Matches procedure names |
+| Invert | Hides the calls that match the filter and shows the rest |
 | Protocol and status | Narrow the list to one protocol or status |
 | Preserve log | Keeps calls when the page navigates |
 | Live | [Shows streamed results and subscription events as they arrive](/docs/live-capture) on this site |
@@ -46,13 +47,17 @@ The bar under the list counts the calls, as **12 / 32 calls** when a filter hide
 
 | Part | What it shows |
 | ---- | ------------- |
-| Decoded | Input, output and error, decoded |
-| Raw | The query string and bodies exactly as captured |
+| Decoded | Input in the top panel, output or error in the bottom one |
+| Raw | The query string and bodies exactly as captured, request above response |
 | Timing | Queueing, sending, waiting for the server and download |
 | Pin | [Compares](/docs/comparing-calls) this call with the next one you select |
-| Copy | [AI, JSON or cURL](/docs/sharing-calls) |
+| Copy | [An AI summary, JSON or cURL](/docs/sharing-calls) |
 | Send | [Repeats the request, or changes its input first](/docs/sending-calls) |
+
+## Right-click menu
+
+Right-click a call in the list to send it again, edit and send it, copy it or pin it without opening its details. **Edit and send** opens the details with the editor ready. Items that don't apply to a call are left out: a subscription, for example, can't be sent again.
 
 ## Layout
 
-Drag the divider to resize the list and the details, and drag a column border to resize the columns. However narrow the panel gets, the Name column keeps at least 40% of the list's width. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme unless you pick one under Settings.
+Drag the divider to resize the list and the details, the line between the two detail panels to resize them, and a column border to resize the columns. The Type and Batch columns hide while the list is narrower than 560 pixels; the details show the same information. However narrow the panel gets, the Name column keeps at least 40% of the list's width. When DevTools is narrow, the filters move to a second toolbar row and the panel stacks vertically. The panel follows the DevTools light or dark theme unless you pick one under Settings.
