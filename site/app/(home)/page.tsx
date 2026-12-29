@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CopyDemo } from './copy-demo';
+import { DemoVideo } from './demo-video';
 import { DevtoolsDemo } from './devtools-demo';
 import { FieldTable } from './field-table';
 import { InstallSection } from './install-section';
@@ -53,6 +54,8 @@ export default function HomePage() {
           </div>
           <DevtoolsDemo />
         </div>
+
+        <DemoVideo />
 
         <RevealSection>
           <SectionTitle className="mb-7">What it reads</SectionTitle>
