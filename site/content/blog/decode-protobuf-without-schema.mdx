@@ -1,0 +1,168 @@
+---
+title: How to read protobuf without the .proto file
+description: A protobuf message carries field numbers and sizes but no names and few types. What you can recover from the bytes alone, what you have to guess, and where the guesses go wrong.
+date: 2026-12-30
+image: /blog/decode-protobuf-without-schema/cover.png
+---
+
+Here is a response body from a Connect server, 81 bytes long:
+
+```text
+08 07 12 0c 41 64 61 20 4c 6f 76 65 6c 61 63 65
+1a 0f 61 64 61 40 65 78 61 6d 70 6c 65 2e 63 6f
+6d 22 05 61 64 6d 69 6e 22 04 6d 61 74 68 2a 03
+03 01 04 32 0c 0a 06 4c 6f 6e 64 6f 6e 12 02 57
+31 39 00 00 00 00 00 00 29 40 40 01 4a 03 ff d8
+ff
+```
+
+And here is what you can get out of it with no `.proto` file:
+
+```json
+{
+  "#1 varint": 7,
+  "#2 string": "Ada Lovelace",
+  "#3 string": "ada@example.com",
+  "#4 string[]": ["admin", "math"],
+  "#5 packed": [3, 1, 4],
+  "#6 message": { "#1 string": "London", "#2 string": "W1" },
+  "#7 double": 12.5,
+  "#8 varint": 1,
+  "#9 bytes": "ff d8 ff"
+}
+```
+
+The numbers after each `#` are facts, read straight from the bytes. The types next to them are partly guesses. This post is about which is which.
+
+## Every field starts with a tag
+
+A protobuf message is a list of fields, one after another. Each starts with a tag that packs two numbers together: the field number, and a wire type that says how to find the end of the value.
+
+The first byte above is `08`. In binary that is `00001 000`. The low three bits are the wire type, 0, and the rest is the field number, 1. The next byte, `07`, is the value.
+
+There are four wire types you'll meet in practice:
+
+| Wire type | What follows the tag | Used for |
+| --- | --- | --- |
+| 0 | A varint | `int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, `bool`, enums |
+| 1 | 8 bytes | `double`, `fixed64`, `sfixed64` |
+| 2 | A length, then that many bytes | `string`, `bytes`, nested messages, packed lists, maps |
+| 5 | 4 bytes | `float`, `fixed32`, `sfixed32` |
+
+Types 3 and 4 mark the start and end of groups, a proto2 feature that was deprecated long ago.
+
+A varint stores an integer seven bits at a time, lowest bits first. The top bit of each byte says whether another byte follows. 150 is `96 01`.
+
+Lengths are why this works at all. A parser that has never seen your schema can still step over every field, because the tag always tells it how far to go. Protobuf relies on this itself, so that an old client can skip fields added by a newer server.
+
+## A parser in under 40 lines
+
+This walks one level of a message and yields the raw fields:
+
+```ts
+function* readFields(bytes: Uint8Array) {
+  let at = 0;
+
+  function take(length: number) {
+    if (at + length > bytes.length) throw new Error('Message is cut short');
+    return bytes.subarray(at, (at += length));
+  }
+
+  function varint() {
+    let value = 0n;
+    for (let shift = 0n; shift < 70n; shift += 7n) {
+      const [byte] = take(1);
+      value |= BigInt(byte & 0x7f) << shift;
+      if (byte < 0x80) return value;
+    }
+    throw new Error('Varint is too long');
+  }
+
+  function payload(wireType: number) {
+    switch (wireType) {
+      case 0:
+        return varint();
+      case 1:
+        return take(8);
+      case 2:
+        return take(Number(varint()));
+      case 5:
+        return take(4);
+      default:
+        throw new Error(`Unsupported wire type ${wireType}`);
+    }
+  }
+
+  while (at < bytes.length) {
+    const tag = Number(varint());
+    yield { field: tag >>> 3, wireType: tag & 7, value: payload(tag & 7) };
+  }
+}
+```
+
+Up to here there is no guessing. If the bytes are a valid message, the field numbers, wire types and payloads are right.
+
+## Guessing what a length-delimited field holds
+
+Wire type 2 is the hard one, because text, raw bytes, nested messages and packed lists of numbers all look the same: a length and some bytes.
+
+Take a field whose payload is `48 69`. It could be any of these:
+
+- the string `Hi`
+- a nested message with field 9 set to 105
+- a packed list holding 72 and 105
+
+All three are valid. The bytes don't say which one the server meant, so a decoder has to pick an order to try them in.
+
+`protoc --decode_raw`, which ships with the protobuf compiler, tries a nested message first and falls back to a string. It would print the `Hi` above as a message. RPC Devtools goes the other way:
+
+1. If the bytes are valid UTF-8 with no control characters other than whitespace, it's a string, with one exception covered below.
+2. If they parse as a message all the way to the last byte, it's a message.
+3. If they parse as a run of varints, it's a packed list.
+4. Otherwise it's bytes, shown in hex.
+
+Text goes first because short words parse as messages by accident, and API responses are full of short words. Nested messages usually fail the text test early: the tag for a string in field 2 is `12`, and `12` is a control character.
+
+## Where the guess goes wrong
+
+The text test has a hole in it. The tag for a string in field 1 is `0a`, which is also a newline. If the string is 36 characters long, its length byte is `24`, which is also a dollar sign. So a nested message with nothing in it but a UUID is, byte for byte, valid text. I found this while writing this post, because RPC Devtools 2.6.0 and earlier show that message like so:
+
+```json
+{ "#6 string": "\n$3f2b8c1e-7d4a-4f0b-9a65-1c2d3e4f5a6b" }
+```
+
+The fix, in [2.6.1](/changelog/2.6.1), is the exception in step 1. When text starts with a newline, the decoder tries it as a message first, and keeps it as text only if that fails. Real text that starts with a newline almost never parses, because the character after the newline would have to be a length that fits the rest. In 2.6.1 the same bytes give:
+
+```json
+{ "#6 message": { "#1 string": "3f2b8c1e-7d4a-4f0b-9a65-1c2d3e4f5a6b" } }
+```
+
+It doesn't catch everything. Put the UUID in field 4 instead and the tag is `22`, a double quote, so the message still reads as the text `"$3f2b8c1e-…`. Plenty of real strings start with a quote, so the decoder leaves that one alone.
+
+Packed lists are ambiguous too. `08 07` could be the numbers 8 and 7, or a message with field 1 set to 7. The decoder says message.
+
+Fixed-width fields also need a guess. Eight bytes might be a `double` or a 64-bit integer. Read as a `double`, a small integer comes out absurdly close to zero, so the decoder keeps the `double` only when it is zero or its size is between 0.000001 and 10¹⁵. `00 00 00 00 00 00 29 40` gives 12.5. `01 00 00 00 00 00 00 00` would be about 5 × 10⁻³²⁴, so it's shown as the integer 1.
+
+## What no decoder can recover
+
+Some information isn't in the message at all.
+
+Names are gone. You get `#3`, never `email`.
+
+Varints don't say what kind of integer they are. The value 1 could be the number 1, `true`, or the second entry of an enum. `sint32` is worse, because it stores negative numbers in zigzag form: a raw 7 is 7 in an `int32` field and -4 in a `sint32` field.
+
+A list with one string in it looks like a single string. Field 4 above shows as a list only because it appears twice.
+
+Missing fields are ambiguous. In proto3, a plain field set to its default (0, `false`, an empty string) isn't sent. If field 8 is absent, `active` may be false, or the server may be running a version that has no such field.
+
+## Trying it on your own traffic
+
+If you have `protoc` installed and a body saved to a file:
+
+```bash
+protoc --decode_raw < body.bin
+```
+
+This works on a bare message, which is what a unary Connect call in binary mode sends. gRPC-web bodies, and Connect streams, put five bytes in front of each message: a flag, then a four-byte length. Strip those first. gRPC-web also ends with a frame of trailers, which is text and not protobuf.
+
+[RPC Devtools](/) does this in the browser. It adds a DevTools tab for tRPC, gRPC-web and Connect calls, handles the framing, and labels anything decoded this way as "inferred". When you want real names, [add your `.proto` files](/docs/adding-schemas) and the guessing stops. It's free, it runs in Chrome and Firefox, and the decoder is [about 130 lines of TypeScript](https://github.com/localhostd3veloper/rpc-devtools/blob/main/lib/protobuf.ts).

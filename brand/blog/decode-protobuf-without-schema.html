@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Jakarta;src:url('../../site/fonts/PlusJakartaSans-Variable.woff2') format('woff2');font-weight:200 800}
+@font-face{font-family:'Geist Mono';src:url('../../site/fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900}
+:root{--ink:#0e0f11;--graphite:#1b1c1f;--strip:#151619;--line:#2a2b2f;--bone:#ece9e2;--dim:#a19e97;--ash:#8a8780;--signal:#fc8c45;--trpc:#8ab4f8;--connect:#c58af9;--grpc:#81c995;--fail:#f28b82;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--bone);font-family:Jakarta;-webkit-font-smoothing:antialiased}
+.f{display:none;width:1200px;height:675px;padding:56px 64px;flex-direction:column;position:relative}
+.f:target{display:flex}
+#cover{height:630px}
+.lab{font:500 15px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ash)}
+.t{font-weight:700;font-size:40px;letter-spacing:-.035em;line-height:1.1;margin:10px 0 0}
+.mono{font-family:var(--mono)}
+.box{background:var(--graphite);border-radius:12px;padding:22px 26px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;vertical-align:1px}
+.foot{position:absolute;left:64px;right:64px;bottom:44px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px;letter-spacing:-.02em}
+.foot small{margin-left:auto;font:400 15px var(--mono);color:var(--ash);letter-spacing:0}
+.k{color:var(--signal)}.s{color:var(--grpc)}.c{color:var(--ash)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="m" viewBox="0 0 32 32"><g fill="#FC8C45"><rect x="10" y="4" width="4" height="4"/><rect x="6" y="8" width="4" height="6"/><rect x="2" y="14" width="4" height="4"/><rect x="6" y="18" width="4" height="6"/><rect x="10" y="24" width="4" height="4"/></g><path d="M19 6h.5a3 3 0 0 1 3 3v3.5a3.5 3.5 0 0 0 3.5 3.5a3.5 3.5 0 0 0-3.5 3.5V23a3 3 0 0 1-3 3H19" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#ECE9E2"/></symbol></svg>
+
+<section class="f" id="cover">
+  <div class="lab">Protobuf without a schema</div>
+  <h1 style="font-weight:700;font-size:68px;letter-spacing:-.045em;line-height:1.02;margin:16px 0 0;max-width:17ch">Reading protobuf without the .proto file.</h1>
+  <div style="display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;margin-top:44px">
+    <div class="box mono" style="font-size:21px;line-height:1.6"><div class="lab" style="font-size:13px;margin-bottom:10px">On the wire</div><span class="k">32 0c</span> <span class="k">0a 06</span> 4c 6f 6e 64 6f 6e<br><span class="k">12 02</span> 57 31</div>
+    <svg viewBox="0 0 90 60" height="60"><line x1="10" y1="30" x2="76" y2="30" stroke="#fc8c45" stroke-width="2.5" stroke-dasharray="6 6"/><path d="M70 23l10 7-10 7" fill="none" stroke="#fc8c45" stroke-width="2.5"/></svg>
+    <div class="box mono" style="font-size:21px;line-height:1.6"><div class="lab" style="font-size:13px;margin-bottom:10px">Inferred</div>#6 message<br>&nbsp;&nbsp;#1 <span class="s">"London"</span>&nbsp; #2 <span class="s">"W1"</span></div>
+  </div>
+  <div class="foot"><svg width="30" height="30"><use href="#m"/></svg>RPC Devtools<small>gRPC-web · Connect</small></div>
+</section>
+</body></html>
