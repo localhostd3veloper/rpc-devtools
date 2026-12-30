@@ -1,4 +1,5 @@
 const MAX_DEPTH = 32;
+const FIELD_1_LENGTH_DELIMITED_TAG = 0x0a;
 const PRINTABLE = /^[^\0-\x08\x0e-\x1f\x7f]*$/;
 
 type Field = { number: number; type: string; value: unknown };
@@ -60,9 +61,10 @@ function packedVarints(bytes: Uint8Array): unknown[] | null {
 function guessLength(bytes: Uint8Array, depth: number): Pick<Field, 'type' | 'value'> {
   if (bytes.length === 0) return { type: 'string', value: '' };
   const text = utf8(bytes);
-  if (text !== null) return { type: 'string', value: text };
+  if (text !== null && bytes[0] !== FIELD_1_LENGTH_DELIMITED_TAG) return { type: 'string', value: text };
   const message = depth < MAX_DEPTH ? parseFields(bytes, depth + 1) : null;
   if (message) return { type: 'message', value: toTree(message) };
+  if (text !== null) return { type: 'string', value: text };
   const packed = packedVarints(bytes);
   if (packed) return { type: 'packed', value: packed };
   return { type: 'bytes', value: hex(bytes) };
