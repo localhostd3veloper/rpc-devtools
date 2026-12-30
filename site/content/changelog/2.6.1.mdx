@@ -1,0 +1,9 @@
+---
+title: 2.6.1
+description: Nested protobuf messages that hold a single string, such as an ID, decode correctly without a schema.
+version: 2.6.1
+date: 2026-12-30T05:52:00Z
+---
+
+- Fixed: without a schema, a nested message with only a string in field 1, such as an ID message holding a UUID, could show as text starting with a line break and a stray character. It now shows as a message. Calls decoded with a schema were not affected.
+- No new permission.
